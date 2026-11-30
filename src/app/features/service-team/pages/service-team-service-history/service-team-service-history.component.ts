@@ -87,8 +87,9 @@ export class ServiceTeamServiceHistoryComponent implements OnInit {
     const url = `${environment.apiBaseUrl}/service-requests/${encodeURIComponent(id)}/history?source=${encodeURIComponent(source)}${query ? '&' + query.substring(1) : ''}`;
     this.http.get<any>(url).subscribe({
       next: (res) => {
-        if (res.success) {
+        if (res.success && res.data) {
           this.summary = {
+            ...this.summary,
             ...res.data.summary,
             customerName: res.data.summary?.customerName || this.summary.customerName,
             location: res.data.summary?.location || this.summary.location,

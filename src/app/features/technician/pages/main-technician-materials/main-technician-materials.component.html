@@ -297,7 +297,6 @@
                 <div *ngFor="let item of newRequest.items; let i = index" class="item-row">
                   <div class="input-group">
                     <span class="input-label">ITEM DESCRIPTION</span>
-
                     <!-- Custom Catalog Dropdown -->
                     <div class="catalog-dropdown" [class.open]="openDropdownIndex === i" (click)="$event.stopPropagation()">
                       <!-- Trigger button -->

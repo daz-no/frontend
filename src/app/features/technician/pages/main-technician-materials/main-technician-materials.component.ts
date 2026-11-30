@@ -767,4 +767,3 @@ export class MainTechnicianMaterialsComponent implements OnInit {
     return 'draft';
   }
 }
-
