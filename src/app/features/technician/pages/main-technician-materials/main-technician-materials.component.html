@@ -316,14 +316,37 @@
                 <div class="item-row">
                   <div class="input-group">
                     <span class="input-label">ITEM DESCRIPTION</span>
-                    <select [(ngModel)]="item.inventoryId" (ngModelChange)="onMaterialSelection(item)">
-                      <option value="" disabled>Select catalog material</option>
-                      @for (material of materialCatalog; track material) {
-                        <option [value]="material._id">
-                          {{ material.name }} ({{ material.sku }}) — {{ material.available }} {{ material.unit }} available
-                        </option>
+                    <div class="custom-dropdown-container">
+                      <div class="custom-dropdown-selected" (click)="toggleDropdown(i)">
+                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ getMaterialName(item.inventoryId) || 'Select catalog material' }}</span>
+                      </div>
+                      @if (activeDropdownIndex === i) {
+                        <div class="custom-dropdown-options">
+                          <div class="custom-dropdown-search">
+                            <input type="text" placeholder="Search material..." (input)="onSearchMaterial($event)" (click)="$event.stopPropagation()">
+                          </div>
+                          <div class="custom-dropdown-list">
+                            @if (getFilteredCatalog().length === 0) {
+                              <div class="custom-dropdown-option disabled">
+                                No materials found
+                              </div>
+                            }
+                            @for (material of getFilteredCatalog(); track material) {
+                              <div class="custom-dropdown-option catalog-item" (click)="selectMaterial(item, material._id)" [class.unavailable]="material.available === 0">
+                                <div class="catalog-item-info">
+                                  <span class="catalog-item-name">{{ material.name }}</span>
+                                  <span class="catalog-item-sku">{{ material.sku }}</span>
+                                </div>
+                                <div class="catalog-item-stock" [ngClass]="{'in-stock': material.available > 0, 'out-of-stock': material.available === 0}">
+                                  <span class="stock-indicator"></span>
+                                  {{ material.available }} {{ material.unit }} available
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        </div>
                       }
-                    </select>
+                    </div>
                   </div>
                   <div class="input-group quantity-group">
                     <span class="input-label">QUANTITY</span>
