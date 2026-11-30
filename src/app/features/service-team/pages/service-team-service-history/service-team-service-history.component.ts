@@ -5,13 +5,14 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { environment } from '../../../../../environments/environment';
 import { TeamSessionService } from '../../services/team-session.service';
+import { PortalIconsModule } from '../../../../shared/components/portal-icons/portal-icons.module';
 
 interface ServiceHistoryItem {
   ticketId: string;
   serviceType: string;
   productType: string;
   date: string | null;
-  status: 'Assigned' | 'Completed' | 'In Progress' | 'Scheduled' | 'On Hold';
+  status: 'Assigned' | 'Completed' | 'In Progress' | 'On Hold';
   assignedTeam: string;
   warrantyStatus: string;
 }
@@ -26,7 +27,7 @@ interface ServiceHistorySummary {
 @Component({
   selector: 'app-service-team-service-history',
   standalone: true,
-  imports: [CommonModule, RouterModule, HttpClientModule],
+  imports: [CommonModule, RouterModule, HttpClientModule, PortalIconsModule],
   templateUrl: './service-team-service-history.component.html',
   styleUrl: './service-team-service-history.component.css'
 })
@@ -48,8 +49,9 @@ export class ServiceTeamServiceHistoryComponent implements OnInit {
   ) {}
 
   get baseRoute(): string {
-    if (this.router.url.includes('/service-team-a')) return '/service-team-a';
-    if (this.router.url.includes('/service-team-b')) return '/service-team-b';
+    const url = decodeURIComponent(this.router.url);
+    if (url.includes('/service-team-a') || url.includes('/service team a')) return '/service-team-a';
+    if (url.includes('/service-team-b') || url.includes('/service team b')) return '/service-team-b';
     return '/service-team';
   }
 
@@ -80,12 +82,10 @@ export class ServiceTeamServiceHistoryComponent implements OnInit {
   }
 
   fetchServiceHistory(id: string): void {
-    const url = `${environment.apiBaseUrl}/service-requests/${encodeURIComponent(id)}/history`;
-    const queryParams = this.teamSessionService.buildTeamQuery();
-    // Assuming source defaults to 'service' if not specified, or just let backend handle it
-    const finalUrl = queryParams ? `${url}${queryParams}&source=service` : `${url}?source=service`;
-
-    this.http.get<any>(finalUrl).subscribe({
+    const source = this.route.snapshot.queryParamMap.get('source') || 'service';
+    const query = this.teamSessionService.buildTeamQuery();
+    const url = `${environment.apiBaseUrl}/service-requests/${encodeURIComponent(id)}/history?source=${encodeURIComponent(source)}${query ? '&' + query.substring(1) : ''}`;
+    this.http.get<any>(url).subscribe({
       next: (res) => {
         if (res.success && res.data) {
           this.summary = {
@@ -95,14 +95,18 @@ export class ServiceTeamServiceHistoryComponent implements OnInit {
             location: res.data.summary?.location || this.summary.location,
           };
           this.historyItems = [...(res.data.history || [])].sort((a, b) => {
-            const aTime = a.date ? new Date(a.date).getTime() : Number.NEGATIVE_INFINITY;
-            const bTime = b.date ? new Date(b.date).getTime() : Number.NEGATIVE_INFINITY;
+            const aTime = a.date && !Number.isNaN(new Date(a.date).getTime()) ? new Date(a.date).getTime() : null;
+            const bTime = b.date && !Number.isNaN(new Date(b.date).getTime()) ? new Date(b.date).getTime() : null;
+            if (aTime === null && bTime === null) return 0;
+            if (aTime === null) return 1;
+            if (bTime === null) return -1;
             return bTime - aTime;
           });
         }
       },
       error: (err) => {
         console.error('Error fetching history:', err);
+        this.historyItems = [];
       }
     });
   }
