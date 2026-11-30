@@ -71,6 +71,10 @@ export class MainTechnicianMaintenanceComponent implements OnInit {
             this.tickets = response.data.map((item: any) => ({
               ...item,
               customerName: item.fullName || item.customerName || (item.customerId ? item.customerId.fullName || item.customerId.name : 'Unknown Customer'),
+              location: item.location || (item.customerId ? item.customerId.address : 'N/A'),
+              date: item.date || item.createdAt || item.preferredDate || new Date().toISOString(),
+              productType: item.productType || item.detailedProductType || item.productDetails?.detailedType || item.productDetails?.generalType || item.acUnitModel || item.scheduledServiceType || item.serviceType || 'N/A',
+              status: item.status === 'Scheduled' ? 'Assigned' : item.status,
             }));
             this.applyFilters();
           } else {
