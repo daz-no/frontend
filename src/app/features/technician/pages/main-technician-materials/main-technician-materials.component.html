@@ -316,37 +316,72 @@
                 <div class="item-row">
                   <div class="input-group">
                     <span class="input-label">ITEM DESCRIPTION</span>
-                    <div class="custom-dropdown-container">
-                      <div class="custom-dropdown-selected" (click)="toggleDropdown(i)">
-                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ getMaterialName(item.inventoryId) || 'Select catalog material' }}</span>
-                      </div>
-                      @if (activeDropdownIndex === i) {
-                        <div class="custom-dropdown-options">
-                          <div class="custom-dropdown-search">
-                            <input type="text" placeholder="Search material..." (input)="onSearchMaterial($event)" (click)="$event.stopPropagation()">
+                    <!-- Custom Catalog Dropdown -->
+                    <div class="catalog-dropdown" [class.open]="openDropdownIndex === i" (click)="$event.stopPropagation()">
+                      <!-- Trigger button -->
+                      <button type="button" class="catalog-trigger" (click)="toggleDropdown(i)">
+                        <ng-container *ngIf="item.inventoryId; else placeholderTpl">
+                          <div class="selected-item-preview">
+                            <span class="selected-name">{{ item.name }}</span>
+                            <span class="selected-sku">{{ getCatalogItem(item.inventoryId)?.sku }}</span>
                           </div>
-                          <div class="custom-dropdown-list">
-                            @if (getFilteredCatalog().length === 0) {
-                              <div class="custom-dropdown-option disabled">
-                                No materials found
+                        </ng-container>
+                        <ng-template #placeholderTpl>
+                          <span class="catalog-placeholder">Select catalog material</span>
+                        </ng-template>
+                        <svg class="chevron-icon" [class.rotated]="openDropdownIndex === i"
+                          xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                          fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                      </button>
+
+                      <!-- Dropdown panel -->
+                      <div class="catalog-panel" *ngIf="openDropdownIndex === i">
+                        <!-- Search -->
+                        <div class="catalog-search-wrap">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                          </svg>
+                          <input
+                            type="text"
+                            class="catalog-search"
+                            placeholder="Search materials..."
+                            [(ngModel)]="catalogSearchQueries[i]"
+                            (click)="$event.stopPropagation()"
+                            autofocus
+                          >
+                        </div>
+
+                        <!-- Option list -->
+                        <div class="catalog-options">
+                          <ng-container *ngFor="let material of getFilteredCatalog(i)">
+                            <div
+                              class="catalog-option"
+                              [class.selected]="item.inventoryId === material._id"
+                              (click)="selectCatalogItem(item, material, i)"
+                            >
+                              <div class="option-main">
+                                <span class="option-name">{{ material.name }}</span>
+                                <span class="option-sku">{{ material.sku }}</span>
                               </div>
-                            }
-                            @for (material of getFilteredCatalog(); track material) {
-                              <div class="custom-dropdown-option catalog-item" (click)="selectMaterial(item, material._id)" [class.unavailable]="material.available === 0">
-                                <div class="catalog-item-info">
-                                  <span class="catalog-item-name">{{ material.name }}</span>
-                                  <span class="catalog-item-sku">{{ material.sku }}</span>
-                                </div>
-                                <div class="catalog-item-stock" [ngClass]="{'in-stock': material.available > 0, 'out-of-stock': material.available === 0}">
-                                  <span class="stock-indicator"></span>
-                                  {{ material.available }} {{ material.unit }} available
-                                </div>
-                              </div>
-                            }
+                              <span class="option-stock" [class.low]="material.available < 5">
+                                {{ material.available }} {{ material.unit }}
+                              </span>
+                            </div>
+                          </ng-container>
+                          <div class="catalog-empty" *ngIf="getFilteredCatalog(i).length === 0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            No matches found
                           </div>
                         </div>
-                      }
+                      </div>
                     </div>
+                    <!-- /Custom Catalog Dropdown -->
                   </div>
                   <div class="input-group quantity-group">
                     <span class="input-label">QUANTITY</span>
