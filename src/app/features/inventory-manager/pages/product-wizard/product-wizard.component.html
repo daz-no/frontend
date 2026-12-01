@@ -8,265 +8,212 @@
     <span class="mode-badge">Catalog master data</span>
   </header>
 
-  @if (savedItem) {
-    <div class="success-panel" role="status">
-      <div>
-        <h2>{{ createdNewProduct ? 'Catalog product created' : 'Product saved' }}</h2>
-        <p>{{ savedItem.name }} is ready in inventory. Physical quantities and asset tags are managed through receiving.</p>
-      </div>
-      <div class="success-actions">
-        <button type="button" class="btn-secondary im-btn im-btn--secondary" routerLink="/inventory-manager/inventory">View Inventory</button>
-        <button type="button" class="btn-primary im-btn im-btn--primary" (click)="receiveStock()">Receive Stock</button>
-      </div>
+  <div class="success-panel" *ngIf="savedItem" role="status">
+    <div>
+      <h2>{{ createdNewProduct ? 'Catalog product created' : 'Product saved' }}</h2>
+      <p>{{ savedItem.name }} is ready in inventory. Physical quantities and asset tags are managed through receiving.</p>
     </div>
-  }
+    <div class="success-actions">
+      <button type="button" class="btn-secondary im-btn im-btn--secondary" routerLink="/inventory-manager/inventory">View Inventory</button>
+      <button type="button" class="btn-primary im-btn im-btn--primary" (click)="receiveStock()">Receive Stock</button>
+    </div>
+  </div>
 
-  @if (!savedItem) {
+  <ng-container *ngIf="!savedItem">
     <nav class="stepper" aria-label="Product form steps">
-      @for (step of [1, 2, 3]; track step) {
-        <button type="button" [class.active]="currentStep === step" [class.complete]="currentStep !== step && isStepValid(step)" [attr.aria-current]="currentStep === step ? 'step' : null" (click)="goToStep(step)">
-          <span>{{ step }}</span>
-          <strong>{{ step === 1 ? 'Identity' : step === 2 ? 'Inventory settings' : 'Compatibility' }}</strong>
-        </button>
-      }
+      <button type="button" *ngFor="let step of [1, 2, 3]" [class.active]="currentStep === step" [class.complete]="isStepComplete(step)" [attr.aria-current]="currentStep === step ? 'step' : null" (click)="goToStep(step)">
+        <span>{{ step }}</span>
+        <strong>{{ step === 1 ? 'Identity' : step === 2 ? 'Inventory settings' : 'Compatibility' }}</strong>
+      </button>
     </nav>
+
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      @if (currentStep === 1) {
-        <section class="form-card">
-          <div class="section-heading">
-            <h2>Identity and classification</h2>
-            <p>Use the shared HVAC taxonomy so purchasing, filtering, and reporting agree.</p>
+      <section class="form-card" *ngIf="currentStep === 1">
+        <div class="section-heading">
+          <h2>Identity and classification</h2>
+          <p>Use the shared HVAC taxonomy so purchasing, filtering, and reporting agree.</p>
+        </div>
+        <div class="form-grid">
+          <label class="field span-2">
+            <span>Product name <b>*</b></span>
+            <input formControlName="name" placeholder="e.g., Copeland scroll compressor ZR61KCE">
+            <small class="error" *ngIf="hasError('name')">Product name is required.</small>
+          </label>
+          <label class="field span-2">
+            <span>Description</span>
+            <textarea formControlName="description" rows="3" placeholder="Technical specifications, capacity details, packaging, and application notes"></textarea>
+            <small class="error" *ngIf="hasError('description', 'maxlength')">Description cannot exceed 500 characters.</small>
+          </label>
+          <label class="field">
+            <span>SKU <b>*</b></span>
+            <input formControlName="sku" placeholder="e.g., COMP-ZR61KCE" [class.locked]="isEditMode">
+            <small class="hint" *ngIf="isEditMode">SKU is locked because other workflows reference it.</small>
+            <small class="error" *ngIf="hasError('sku', 'pattern')">Use letters, numbers, dots, underscores, or hyphens.</small>
+            <small class="error" *ngIf="hasError('sku', 'server')">This SKU already exists.</small>
+          </label>
+          <label class="field">
+            <span>Item form <b>*</b></span>
+            <select formControlName="type"><option *ngFor="let type of itemForms" [value]="type">{{ type }}</option></select>
+          </label>
+          <label class="field">
+            <span>Product class <b>*</b></span>
+            <select formControlName="itemClass" (change)="onItemClassChange()">
+              <option *ngFor="let itemClass of itemClasses" [value]="itemClass">{{ itemClass }}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Subcategory <b>*</b></span>
+            <select formControlName="subcategory">
+              <option value="" disabled>Select a subcategory</option>
+              <option *ngFor="let subcategory of availableSubcategories" [value]="subcategory">{{ subcategory }}</option>
+            </select>
+            <small class="error" *ngIf="form.hasError('classification') && form.controls['subcategory'].touched">Choose a classified product type and matching subcategory.</small>
+          </label>
+          <label class="field">
+            <span>Brand / manufacturer <b>*</b></span>
+            <input formControlName="brand" placeholder="e.g., Daikin, Copeland">
+            <small class="error" *ngIf="hasError('brand')">Brand or manufacturer is required.</small>
+          </label>
+          <label class="field">
+            <span>OEM part / model number</span>
+            <input formControlName="manufacturerPartNumber" placeholder="Manufacturer reference">
+          </label>
+        </div>
+      </section>
+
+      <section class="form-card" *ngIf="currentStep === 2">
+        <div class="section-heading">
+          <h2>Inventory settings</h2>
+          <p>Set planning and storage defaults. Quantity changes remain controlled by operational workflows.</p>
+        </div>
+        <div class="stock-summary">
+          <div><span>Available</span><strong>{{ item?.available || 0 }} {{ form.controls['unit'].value }}</strong></div>
+          <div><span>Reserved</span><strong>{{ item?.reserved || 0 }} {{ form.controls['unit'].value }}</strong></div>
+          <div><span>Status</span><strong class="capitalize">{{ stockStatusLabel }}</strong></div>
+          <p *ngIf="!isEditMode">New catalog products start at zero stock.</p>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>Unit of measure <b>*</b></span>
+            <select formControlName="unit"><option *ngFor="let unit of units" [value]="unit">{{ unit }}</option></select>
+          </label>
+          <label class="field">
+            <span>Unit cost (LKR) <b>*</b></span>
+            <input type="number" min="0" formControlName="unitCost">
+          </label>
+          <label class="field">
+            <span>Reorder level <b>*</b></span>
+            <input type="number" min="0" formControlName="reorderLevel">
+          </label>
+          <label class="field">
+            <span>Maximum stock level <b>*</b></span>
+            <input type="number" min="0" formControlName="maxStockLevel">
+            <small class="error" *ngIf="form.hasError('stockLevels') && form.controls['maxStockLevel'].touched">Maximum stock must be at least the reorder level.</small>
+          </label>
+          <label class="field">
+            <span>Warehouse <b>*</b></span>
+            <select formControlName="location" (change)="onWarehouseChange()">
+              <option value="" disabled>Select a warehouse</option>
+              <option *ngFor="let location of locations" [value]="location.warehouse">{{ warehouseLabel(location) }}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Rack <b>*</b></span>
+            <select formControlName="rackTag" (change)="onRackChange()" [attr.disabled]="!form.controls['location'].value ? true : null">
+              <option value="" disabled>Select a rack</option>
+              <option *ngFor="let rack of availableRacks" [value]="rack.rackTag">{{ rack.rackTag }}</option>
+            </select>
+            <small class="error" *ngIf="form.hasError('storageLocation') && form.controls['rackTag'].touched && !form.controls['rackTag'].value">Choose a rack in the selected warehouse.</small>
+          </label>
+          <label class="field">
+            <span>Bin location <b>*</b></span>
+            <select formControlName="binLocation" [attr.disabled]="!form.controls['rackTag'].value ? true : null">
+              <option value="" disabled>Select a bin</option>
+              <option *ngFor="let bin of availableBins" [value]="bin">{{ bin }}</option>
+            </select>
+            <small class="error" *ngIf="form.hasError('storageLocation') && form.controls['binLocation'].touched && form.controls['rackTag'].value">Choose a bin on the selected rack.</small>
+            <small class="hint" *ngIf="isEditMode && form.hasError('storageLocation')">Legacy free-text locations must be replaced before saving.</small>
+          </label>
+          <p class="span-2 storage-preview" *ngIf="storageLocationLabel">Storage address: <strong>{{ storageLocationLabel }}</strong></p>
+          <label class="field span-2">
+            <span>Preferred supplier</span>
+            <select formControlName="supplierId">
+              <option value="">Not assigned</option>
+              <option *ngFor="let supplier of suppliers" [value]="supplier._id">{{ supplier.name }}</option>
+            </select>
+            <small class="error" *ngIf="hasError('supplierId', 'server')">The selected supplier no longer exists.</small>
+          </label>
+          <label class="checkbox-card span-2" [class.locked]="serializationLocked">
+            <input type="checkbox" formControlName="isSerialized">
+            <span><strong>Track individual serial numbers / asset tags</strong><small>Tags are added during Procurement receiving, not in this form.</small></span>
+          </label>
+        </div>
+        <div class="serial-panel" *ngIf="item?.isSerialized">
+          <strong>Current asset tags (read-only)</strong>
+          <div class="chips" *ngIf="item?.serialNumbers?.length; else noSerials">
+            <span class="chip" *ngFor="let serial of item?.serialNumbers">{{ serial }}</span>
           </div>
-          <div class="form-grid">
-            <label class="field span-2">
-              <span>Product name <b>*</b></span>
-              <input formControlName="name" placeholder="e.g., Copeland scroll compressor ZR61KCE">
-              @if (hasError('name')) {
-                <small class="error">Product name is required.</small>
-              }
-            </label>
-            <label class="field">
-              <span>SKU <b>*</b></span>
-              <input formControlName="sku" placeholder="e.g., COMP-ZR61KCE" [class.locked]="isEditMode">
-              @if (isEditMode) {
-                <small class="hint">SKU is locked because other workflows reference it.</small>
-              }
-              @if (hasError('sku', 'pattern')) {
-                <small class="error">Use letters, numbers, dots, underscores, or hyphens.</small>
-              }
-              @if (hasError('sku', 'server')) {
-                <small class="error">This SKU already exists.</small>
-              }
-            </label>
-            <label class="field">
-              <span>Item form <b>*</b></span>
-              <select formControlName="type">@for (type of itemForms; track type) {
-                <option [value]="type">{{ type }}</option>
-              }</select>
-            </label>
-            <label class="field">
-              <span>Product class <b>*</b></span>
-              <select formControlName="itemClass" (change)="onItemClassChange()">
-                @for (itemClass of itemClasses; track itemClass) {
-                  <option [value]="itemClass">{{ itemClass }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              <span>Subcategory <b>*</b></span>
-              <select formControlName="subcategory">
-                <option value="" disabled>Select a subcategory</option>
-                @for (subcategory of availableSubcategories; track subcategory) {
-                  <option [value]="subcategory">{{ subcategory }}</option>
-                }
-              </select>
-              @if (form.hasError('classification') && form.controls['subcategory'].touched) {
-                <small class="error">Choose a classified product type and matching subcategory.</small>
-              }
-            </label>
-            <label class="field">
-              <span>Brand / manufacturer <b>*</b></span>
-              <input formControlName="brand" placeholder="e.g., Daikin, Copeland">
-              @if (hasError('brand')) {
-                <small class="error">Brand or manufacturer is required.</small>
-              }
-            </label>
-            <label class="field">
-              <span>OEM part / model number</span>
-              <input formControlName="manufacturerPartNumber" placeholder="Manufacturer reference">
-            </label>
+          <ng-template #noSerials><p>No asset tags received yet.</p></ng-template>
+          <small *ngIf="serializationLocked">Tracking mode is locked while stock or asset tags exist.</small>
+        </div>
+      </section>
+
+      <section class="form-card" *ngIf="currentStep === 3">
+        <div class="section-heading">
+          <h2>HVAC compatibility</h2>
+          <p>Optional technical metadata improves parts matching, purchasing, and inventory search.</p>
+        </div>
+        <div class="form-grid">
+          <div class="field span-2">
+            <span>Compatible models</span>
+            <div class="tag-entry"><input [(ngModel)]="compatibleModelInput" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addCompatibleModel()" placeholder="Enter a model, then press Enter"><button type="button" class="im-btn im-btn--primary im-btn--compact" (click)="addCompatibleModel()">Add</button></div>
+            <div class="chips"><button type="button" class="chip removable" *ngFor="let model of compatibleModels" (click)="removeTag('compatibleModels', model)">{{ model }} ×</button></div>
           </div>
-        </section>
-      }
-      @if (currentStep === 2) {
-        <section class="form-card">
-          <div class="section-heading">
-            <h2>Inventory settings</h2>
-            <p>Set planning and storage defaults. Quantity changes remain controlled by operational workflows.</p>
+          <label class="field">
+            <span>Compatible system</span>
+            <select formControlName="systemType"><option *ngFor="let systemType of systemTypes" [value]="systemType">{{ systemType }}</option></select>
+          </label>
+          <label class="field">
+            <span>Cooling capacity (BTU/h)</span>
+            <input type="number" min="0" formControlName="capacityBtu" placeholder="e.g., 18000">
+          </label>
+          <div class="field span-2">
+            <span>Refrigerant compatibility</span>
+            <div class="tag-entry"><input [(ngModel)]="refrigerantInput" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addRefrigerant()" placeholder="Enter R32, R410A, etc."><button type="button" class="im-btn im-btn--primary im-btn--compact" (click)="addRefrigerant()">Add</button></div>
+            <div class="chips"><button type="button" class="chip removable" *ngFor="let refrigerant of refrigerants" (click)="removeTag('refrigerants', refrigerant)">{{ refrigerant }} ×</button></div>
           </div>
-          <div class="stock-summary">
-            <div><span>Available</span><strong>{{ item?.available || 0 }} {{ form.controls['unit'].value }}</strong></div>
-            <div><span>Reserved</span><strong>{{ item?.reserved || 0 }} {{ form.controls['unit'].value }}</strong></div>
-            <div><span>Status</span><strong class="capitalize">{{ stockStatusLabel }}</strong></div>
-            @if (!isEditMode) {
-              <p>New catalog products start at zero stock.</p>
-            }
-          </div>
-          <div class="form-grid">
-            <label class="field">
-              <span>Unit of measure <b>*</b></span>
-              <select formControlName="unit">@for (unit of units; track unit) {
-                <option [value]="unit">{{ unit }}</option>
-              }</select>
-            </label>
-            <label class="field">
-              <span>Unit cost (LKR) <b>*</b></span>
-              <input type="number" min="0" formControlName="unitCost">
-            </label>
-            <label class="field">
-              <span>Reorder level <b>*</b></span>
-              <input type="number" min="0" formControlName="reorderLevel">
-            </label>
-            <label class="field">
-              <span>Maximum stock level <b>*</b></span>
-              <input type="number" min="0" formControlName="maxStockLevel">
-              @if (form.hasError('stockLevels') && form.controls['maxStockLevel'].touched) {
-                <small class="error">Maximum stock must be at least the reorder level.</small>
-              }
-            </label>
-            <label class="field">
-              <span>Warehouse <b>*</b></span>
-              <select formControlName="location" (change)="onWarehouseChange()">
-                <option value="" disabled>Select a warehouse</option>
-                @for (location of locations; track location) {
-                  <option [value]="location.warehouse">{{ location.warehouse }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              <span>Placement area <b>*</b></span>
-              <select formControlName="binLocation" [attr.disabled]="!form.controls['location'].value ? true : null">
-                <option value="" disabled>Select a placement area</option>
-                @for (area of availablePlacementAreas; track area) {
-                  <option [value]="area">{{ area }}</option>
-                }
-              </select>
-              @if (form.hasError('storageLocation') && form.controls['binLocation'].touched) {
-                <small class="error">Choose an area in the selected warehouse.</small>
-              }
-              @if (isEditMode && form.hasError('storageLocation')) {
-                <small class="hint">Legacy free-text locations must be replaced before saving.</small>
-              }
-            </label>
-            <label class="field span-2">
-              <span>Preferred supplier</span>
-              <select formControlName="supplierId">
-                <option value="">Not assigned</option>
-                @for (supplier of suppliers; track supplier) {
-                  <option [value]="supplier._id">{{ supplier.name }}</option>
-                }
-              </select>
-              @if (hasError('supplierId', 'server')) {
-                <small class="error">The selected supplier no longer exists.</small>
-              }
-            </label>
-            <label class="checkbox-card span-2" [class.locked]="serializationLocked">
-              <input type="checkbox" formControlName="isSerialized">
-              <span><strong>Track individual serial numbers / asset tags</strong><small>Tags are added during Procurement receiving, not in this form.</small></span>
-            </label>
-          </div>
-          @if (item?.isSerialized) {
-            <div class="serial-panel">
-              <strong>Current asset tags (read-only)</strong>
-              @if (item?.serialNumbers?.length) {
-                <div class="chips">
-                  @for (serial of item?.serialNumbers; track serial) {
-                    <span class="chip">{{ serial }}</span>
-                  }
-                </div>
-              } @else {
-                <p>No asset tags received yet.</p>
-              }
-              @if (serializationLocked) {
-                <small>Tracking mode is locked while stock or asset tags exist.</small>
-              }
-            </div>
-          }
-        </section>
-      }
-      @if (currentStep === 3) {
-        <section class="form-card">
-          <div class="section-heading">
-            <h2>HVAC compatibility</h2>
-            <p>Optional technical metadata improves parts matching, purchasing, and inventory search.</p>
-          </div>
-          <div class="form-grid">
-            <div class="field span-2">
-              <span>Compatible models</span>
-              <div class="tag-entry"><input [(ngModel)]="compatibleModelInput" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addCompatibleModel()" placeholder="Enter a model, then press Enter"><button type="button" class="im-btn im-btn--primary im-btn--compact" (click)="addCompatibleModel()">Add</button></div>
-              <div class="chips">@for (model of compatibleModels; track model) {
-                <button type="button" class="chip removable" (click)="removeTag('compatibleModels', model)">{{ model }} ×</button>
-              }</div>
-            </div>
-            <label class="field">
-              <span>Compatible system</span>
-              <select formControlName="systemType">@for (systemType of systemTypes; track systemType) {
-                <option [value]="systemType">{{ systemType }}</option>
-              }</select>
-            </label>
-            <label class="field">
-              <span>Cooling capacity (BTU/h)</span>
-              <input type="number" min="0" formControlName="capacityBtu" placeholder="e.g., 18000">
-            </label>
-            <div class="field span-2">
-              <span>Refrigerant compatibility</span>
-              <div class="tag-entry"><input [(ngModel)]="refrigerantInput" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault(); addRefrigerant()" placeholder="Enter R32, R410A, etc."><button type="button" class="im-btn im-btn--primary im-btn--compact" (click)="addRefrigerant()">Add</button></div>
-              <div class="chips">@for (refrigerant of refrigerants; track refrigerant) {
-                <button type="button" class="chip removable" (click)="removeTag('refrigerants', refrigerant)">{{ refrigerant }} ×</button>
-              }</div>
-            </div>
-            <label class="field">
-              <span>Voltage</span>
-              <input formControlName="voltage" placeholder="e.g., 230 V">
-            </label>
-            <label class="field">
-              <span>Phase</span>
-              <select formControlName="phase">@for (phase of phases; track phase) {
-                <option [value]="phase">{{ phase }}</option>
-              }</select>
-            </label>
-            <label class="field span-2">
-              <span>Specifications URL</span>
-              <input type="url" formControlName="specsUrl" placeholder="https://manufacturer.example/specifications">
-              @if (hasError('specsUrl')) {
-                <small class="error">Enter a complete http or https URL.</small>
-              }
-            </label>
-          </div>
-          <div class="review-panel">
-            <strong>Ready to save</strong>
-            <p>{{ form.controls['name'].value || 'Unnamed product' }} · {{ form.controls['itemClass'].value }} / {{ form.controls['subcategory'].value }}</p>
-            <small>Stock remains {{ item?.available || 0 }} and serial tags are unchanged.</small>
-          </div>
-        </section>
-      }
-      @if (errorMessage) {
-        <div class="error-banner" role="alert">{{ errorMessage }} <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadSuppliers()">Retry suppliers</button></div>
-      }
+          <label class="field">
+            <span>Voltage</span>
+            <input formControlName="voltage" placeholder="e.g., 230 V">
+          </label>
+          <label class="field">
+            <span>Phase</span>
+            <select formControlName="phase"><option *ngFor="let phase of phases" [value]="phase">{{ phase }}</option></select>
+          </label>
+          <label class="field span-2">
+            <span>Specifications URL</span>
+            <input type="url" formControlName="specsUrl" placeholder="https://manufacturer.example/specifications">
+            <small class="error" *ngIf="hasError('specsUrl')">Enter a complete http or https URL.</small>
+          </label>
+        </div>
+        <div class="review-panel">
+          <strong>Ready to save</strong>
+          <p>{{ form.controls['name'].value || 'Unnamed product' }} · {{ form.controls['itemClass'].value }} / {{ form.controls['subcategory'].value }}</p>
+          <small>Stock remains {{ item?.available || 0 }} and serial tags are unchanged.</small>
+        </div>
+      </section>
+
+      <div class="error-banner" *ngIf="errorMessage" role="alert">{{ errorMessage }} <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadSuppliers()">Retry suppliers</button></div>
       <footer class="wizard-footer im-action-group">
         <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="previousStep()" [disabled]="currentStep === 1 || isSubmitting">Back</button>
         <span>Step {{ currentStep }} of {{ totalSteps }}</span>
         <div class="footer-actions">
-          @if (currentStep < totalSteps) {
-            <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="nextStep()">Next section</button>
-          }
+          <button type="button" class="btn-secondary im-btn im-btn--secondary" *ngIf="currentStep < totalSteps" (click)="nextStep()">Next section</button>
           <button type="submit" class="btn-primary im-btn im-btn--primary" [disabled]="isSubmitting">{{ isSubmitting ? 'Saving…' : (isEditMode ? 'Save Changes' : 'Create Product') }}</button>
         </div>
       </footer>
     </form>
-  }
+  </ng-container>
 
-  @if (loading) {
-    <div class="loading-overlay" role="status" aria-live="polite"><div class="spinner"></div><p>Loading product…</p></div>
-  }
+  <div class="loading-overlay" *ngIf="loading" role="status" aria-live="polite"><div class="spinner"></div><p>Loading product…</p></div>
 </div>
