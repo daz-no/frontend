@@ -19,7 +19,7 @@
     <button class="track-order-btn" (click)="showTrackOrder = true">Track Order</button>
     <div class="page-search-wrap">
       <lucide-angular name="search" [size]="15" class="page-search-icon"></lucide-angular>
-      <input class="page-search" type="text" placeholder="Search here" />
+      <input class="page-search" type="text" placeholder="Search here" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" aria-label="Search orders" />
     </div>
   </div>
 </div>
@@ -144,7 +144,7 @@
     <div class="oh-header">
       <h3 class="oh-title">Order History</h3>
       <div class="oh-search-wrap">
-        <input class="oh-search" type="text" placeholder="Search for anything...." />
+        <input class="oh-search" type="text" placeholder="Search for anything...." [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" aria-label="Search order history" />
         <lucide-angular name="search" [size]="15" class="oh-search-icon"></lucide-angular>
       </div>
       <div class="oh-date-wrap">

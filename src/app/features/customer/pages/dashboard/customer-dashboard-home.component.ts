@@ -1,5 +1,6 @@
 import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { CustomerDashboardService, DashboardData, DashboardOrder } from '../../services/customer-dashboard.service';
 import { TrackOrderModalComponent } from '../../../../components/modals/track-order-modal/track-order-modal.component';
 import { RequestServiceModalComponent } from '../../../../components/modals/request-service-modal/request-service-modal.component';
@@ -13,6 +14,7 @@ import { PortalIconsModule } from '../../../../shared/components/portal-icons/po
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     TrackOrderModalComponent,
     RequestServiceModalComponent,
     InquiryModalComponent,
@@ -41,6 +43,7 @@ export class CustomerDashboardHomeComponent implements OnInit {
   openDropdown: 'sr' | 'iq' | 'tp' | 'ro' | 'pp' | 'rp' | 'comp' | null = null;
 
   // Filter mode for orders
+  searchQuery = '';
   filterMode: 'all' | 'completed' | 'pending' | 'returned' | 'rejected' | null = null;
   showFilteredOrders = false;
   orderHistoryPage = 1;
@@ -75,8 +78,7 @@ export class CustomerDashboardHomeComponent implements OnInit {
           this.filterMode = 'all';
           this.showFilteredOrders = true;
         } else if (action === 'export') {
-          console.log('Export all orders');
-          // TODO: Implement export functionality
+          this.exportOrdersCsv();
         }
         break;
 
@@ -110,8 +112,7 @@ export class CustomerDashboardHomeComponent implements OnInit {
           this.filterMode = 'completed';
           this.showFilteredOrders = true;
         } else if (action === 'leave-review') {
-          console.log('Leave review');
-          // TODO: Open review form
+          this.showFeedback = true;
         }
         break;
     }
@@ -128,7 +129,38 @@ export class CustomerDashboardHomeComponent implements OnInit {
   }
 
   get orders(): DashboardOrder[] {
-    return this.data?.orders ?? [];
+    const all = this.data?.orders ?? [];
+    const q = this.searchQuery.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((order) =>
+      order.itemName?.toLowerCase().includes(q)
+      || order.status?.toLowerCase().includes(q)
+      || String(order.amount ?? '').includes(q),
+    );
+  }
+
+  onSearchChange(): void {
+    this.orderHistoryPage = 1;
+  }
+
+  private exportOrdersCsv(): void {
+    const rows = this.data?.orders ?? [];
+    const escape = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const header = ['Item Name', 'Date', 'Amount (LKR)', 'Status'].map(escape).join(',');
+    const body = rows.map((o) => [
+      o.itemName,
+      this.formatDate(o.date),
+      Number(o.amount ?? 0).toFixed(2),
+      o.status,
+    ].map(escape).join(','));
+    const csv = [header, ...body].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'airlux-orders.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   get pagedOrders(): DashboardOrder[] {
