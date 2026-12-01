@@ -16,11 +16,9 @@
         <label for="loan-technician">Select Technician</label>
         <select id="loan-technician" class="form-select" [(ngModel)]="selectedTechnicianId">
           <option value="">Choose Technician...</option>
-          @for (tech of technicians; track tech) {
-            <option [value]="tech._id">
-              {{ tech.name }} ({{ tech.role }})
-            </option>
-          }
+          <option *ngFor="let tech of technicians" [value]="tech._id">
+            {{ tech.name }} ({{ tech.role }})
+          </option>
         </select>
       </div>
       <div class="input-group">
@@ -30,13 +28,11 @@
           class="form-select"
           [(ngModel)]="selectedToolId"
           (change)="onToolSelected()"
-          >
+        >
           <option value="">Choose Tool...</option>
-          @for (tool of tools; track tool) {
-            <option [value]="tool._id">
-              {{ tool.name }} - {{ tool.sku }}
-            </option>
-          }
+          <option *ngFor="let tool of tools" [value]="tool._id">
+            {{ tool.name }} - {{ tool.sku }}
+          </option>
         </select>
       </div>
       <div class="input-group">
@@ -46,69 +42,64 @@
           class="form-select"
           [(ngModel)]="selectedAssetTag"
           [disabled]="!selectedToolId"
-          >
+        >
           <option value="">Choose Asset Tag...</option>
-          @for (assetTag of selectedToolAssetTags; track assetTag) {
-            <option [value]="assetTag">
-              {{ assetTag }}
-            </option>
-          }
+          <option *ngFor="let assetTag of selectedToolAssetTags" [value]="assetTag">
+            {{ assetTag }}
+          </option>
         </select>
       </div>
       <div class="input-group">
-        <label for="loan-due-date">Expected Return</label>
-        <input id="loan-due-date" type="date" class="form-input" [(ngModel)]="dueDate" />
+        <label id="loan-due-label">Expected Return</label>
+        <app-datetime-picker
+          aria-labelledby="loan-due-label"
+          [date]="dueDate"
+          [time]="dueTime"
+          (dateChange)="dueDate = $event"
+          (timeChange)="dueTime = $event"
+        ></app-datetime-picker>
       </div>
       <button
         type="button"
-        class="btn-primary im-btn im-btn--primary"
+          class="btn-primary im-btn im-btn--primary"
         (click)="checkOut()"
         [disabled]="checkingOut || loading || !!loadError"
-        >
+      >
         <lucide-angular name="arrow-right-left" [size]="16" class="inline-icon"></lucide-angular>
         {{ checkingOut ? 'Checking out…' : 'Check Out' }}
       </button>
     </div>
-    @if (validationMessage) {
-      <div class="validation-banner" role="alert">
-        {{ validationMessage }}
-      </div>
-    }
+    <div class="validation-banner" role="alert" *ngIf="validationMessage">
+      {{ validationMessage }}
+    </div>
   </div>
 
-  @if (loading) {
-    <div class="portal-state" role="status" aria-live="polite">
-      Loading tool lending data…
+  <div class="portal-state" role="status" aria-live="polite" *ngIf="loading">
+    Loading tool lending data…
+  </div>
+  <div class="portal-state portal-state--error" role="alert" *ngIf="!loading && loadError">
+    <div>
+      <strong>Tool lending unavailable</strong>
+      <p>{{ loadError }}</p>
     </div>
-  }
-  @if (!loading && loadError) {
-    <div class="portal-state portal-state--error" role="alert">
-      <div>
-        <strong>Tool lending unavailable</strong>
-        <p>{{ loadError }}</p>
-      </div>
-      <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="fetchData()">Retry</button>
-    </div>
-  }
+    <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="fetchData()">Retry</button>
+  </div>
 
   <!-- Search and Tabs Bar -->
-  @if (!loading && !loadError) {
-    <div class="tabs-nav-container">
-      <div class="tabs-nav" role="tablist" aria-label="Tool lending records">
-        <button
-          type="button"
-          id="tool-loans-tab"
-          class="tab-btn"
-          role="tab"
-          aria-controls="tool-loans-panel"
-          [attr.aria-selected]="activeTab === 'loans'"
-          [class.active]="activeTab === 'loans'"
-          (click)="setActiveTab('loans')"
-          >
-          <lucide-angular name="activity" [size]="16" class="tab-icon"></lucide-angular>
-          Active Loans @if (loans.length > 0) {
-          <span class="badge">{{ loans.length }}</span>
-        }
+  <div class="tabs-nav-container" *ngIf="!loading && !loadError">
+    <div class="tabs-nav" role="tablist" aria-label="Tool lending records">
+      <button
+        type="button"
+        id="tool-loans-tab"
+        class="tab-btn"
+        role="tab"
+        aria-controls="tool-loans-panel"
+        [attr.aria-selected]="activeTab === 'loans'"
+        [class.active]="activeTab === 'loans'"
+        (click)="setActiveTab('loans')"
+      >
+        <lucide-angular name="activity" [size]="16" class="tab-icon"></lucide-angular>
+        Active Loans <span class="badge" *ngIf="loans.length > 0">{{ loans.length }}</span>
       </button>
       <button
         type="button"
@@ -119,220 +110,261 @@
         [attr.aria-selected]="activeTab === 'logs'"
         [class.active]="activeTab === 'logs'"
         (click)="setActiveTab('logs')"
-        >
+      >
         <lucide-angular name="history" [size]="16" class="tab-icon"></lucide-angular>
-        Return Logs @if (returnLogs.length > 0) {
-        <span class="badge">{{ returnLogs.length }}</span>
-      }
-    </button>
-  </div>
-  <div class="search-box">
-    <lucide-angular name="search" class="inline-icon"></lucide-angular>
-    <label class="visually-hidden" for="tool-lending-search">Search tool lending records</label>
-    <input
-      id="tool-lending-search"
-      type="text"
-      [(ngModel)]="searchQuery"
-      (input)="($event)"
-      placeholder="Search by tool, tag or technician..."
+        Return Logs <span class="badge" *ngIf="returnLogs.length > 0">{{ returnLogs.length }}</span>
+      </button>
+    </div>
+
+    <div class="search-box">
+      <lucide-angular name="search" class="inline-icon"></lucide-angular>
+      <label class="visually-hidden" for="tool-lending-search">Search tool lending records</label>
+      <input
+        id="tool-lending-search"
+        type="text"
+        [(ngModel)]="searchQuery"
+        (input)="($event)"
+        placeholder="Search by tool, tag or technician..."
       />
+    </div>
   </div>
-</div>
-}
 
-@if (!loading && !loadError) {
-  <div class="tab-content glass-panel">
+  <div class="tab-content glass-panel" *ngIf="!loading && !loadError">
     <!-- Active Loans Table -->
-    @if (activeTab === 'loans') {
-      <div
-        id="tool-loans-panel"
-        role="tabpanel"
-        aria-labelledby="tool-loans-tab"
-        >
-        <div class="table-header">
-          <h3>Active Loans</h3>
-          <span class="loan-count">Tools currently checked out by technicians</span>
-        </div>
-        <div class="table-scroll alx-table-container" role="region" aria-label="Active tool loans" tabindex="0">
-          <table class="alx-table alx-table--wide">
-            <thead>
-              <tr>
-                <th>TOOL NAME</th>
-                <th>ASSET TAG</th>
-                <th>HELD BY</th>
-                <th>CHECKED OUT</th>
-                <th>DUE DATE</th>
-                <th>STATUS</th>
-                <th class="actions-cell">ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (loan of filteredLoans; track loan) {
-                <tr>
-                  <td class="tool-name">{{ loan.toolName }}</td>
-                  <td class="asset-tag sku-cell">{{ loan.assetTag }}</td>
-                  <td class="held-by">{{ loan.technicianName }}</td>
-                  <td class="date-cell">{{ loan.checkedOutAt | date: 'medium' }}</td>
-                  <td class="date-cell">{{ loan.dueDate | date: 'mediumDate' }}</td>
-                  <td>
-                    <span class="status-pill alx-table-status" [class.overdue]="loan.status === 'Overdue'">
-                      {{ loan.status }}
-                    </span>
-                  </td>
-                  <td class="actions-cell">
-                    <button
-                      type="button"
-                      class="btn-small im-btn im-btn--secondary im-btn--compact"
-                      (click)="openReturnModal(loan)"
-                      [disabled]="returningIds.has(loan._id!)"
-                      >
-                      <lucide-angular
-                        name="rotate-ccw"
-                        [size]="14"
-                        class="inline-icon"
-                      ></lucide-angular>
-                      Mark Returned
-                    </button>
-                  </td>
-                </tr>
-              }
-              @if (filteredLoans.length === 0) {
-                <tr>
-                  <td colspan="7" class="empty-state">No loans matching your search.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (loans.length > 0) {
-          <div class="table-footer">
-            <div class="warning-badge">
-              <span class="dot"></span>
-              {{ loans.length }} items currently out
-            </div>
-          </div>
-        }
+    <div
+      id="tool-loans-panel"
+      role="tabpanel"
+      aria-labelledby="tool-loans-tab"
+      *ngIf="activeTab === 'loans'"
+    >
+      <div class="table-header">
+        <h3>Active Loans</h3>
+        <span class="loan-count">Tools currently checked out by technicians</span>
       </div>
-    }
-    <!-- Return Logs Table -->
-    @if (activeTab === 'logs') {
-      <div
-        id="tool-return-logs-panel"
-        role="tabpanel"
-        aria-labelledby="tool-return-logs-tab"
-        >
-        <div class="table-header">
-          <div class="header-with-note">
-            <h3>Return Logs</h3>
-            <span class="auto-delete-text">Auto-deletes in 14 days</span>
-          </div>
-          <span class="loan-count">Tools recently returned by technicians</span>
-        </div>
-        <div class="table-scroll alx-table-container" role="region" aria-label="Tool return logs" tabindex="0">
-          <table class="alx-table">
-            <thead>
-              <tr>
-                <th>TOOL NAME</th>
-                <th>TECHNICIAN</th>
-                <th>CHECKED OUT</th>
-                <th>RETURNED AT</th>
-                <th>CONDITION</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (log of filteredReturnLogs; track log) {
-                <tr>
-                  <td>
-                    <div class="tool-info">
-                      <span class="name">{{ log.toolName }}</span>
-                      <span class="tag">{{ log.assetTag }}</span>
-                    </div>
-                  </td>
-                  <td class="held-by">{{ log.technicianName }}</td>
-                  <td class="date-cell">{{ log.checkedOutAt | date: 'short' }}</td>
-                  <td class="date-cell">{{ log.returnedAt | date: 'short' }}</td>
-                  <td>
-                    <span class="status-pill alx-table-status" [ngClass]="log.condition || 'good'">
-                      {{ (log.condition || 'good') | titlecase }}
-                    </span>
-                  </td>
-                </tr>
-              }
-              @if (filteredReturnLogs.length === 0) {
-                <tr>
-                  <td colspan="5" class="empty-state">No return logs matching your search.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    }
-  </div>
-}
 
-<!-- Return Confirmation Modal (US7.1) -->
-@if (showReturnModal && activeReturnLoan) {
-  <div class="modal-overlay" (click)="closeReturnModal()">
-    <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="return-modal-title">
+      <div class="table-scroll alx-table-container" role="region" aria-label="Active tool loans" tabindex="0">
+        <table class="alx-table alx-table--wide">
+          <thead>
+            <tr>
+              <th>TOOL NAME</th>
+              <th>ASSET TAG</th>
+              <th>HELD BY</th>
+              <th>CHECKED OUT</th>
+              <th>DUE DATE</th>
+              <th>STATUS</th>
+              <th class="actions-cell">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let loan of filteredLoans">
+              <td class="tool-name">{{ loan.toolName }}</td>
+              <td class="asset-tag sku-cell">{{ loan.assetTag }}</td>
+              <td class="held-by">{{ loan.technicianName }}</td>
+              <td class="date-cell">{{ loan.checkedOutAt | date: 'medium' }}</td>
+              <td class="date-cell">{{ loan.dueDate | date: 'medium' }}</td>
+              <td>
+                <span class="status-pill alx-table-status" [class.overdue]="loan.status === 'Overdue'">
+                  {{ loan.status }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button
+                  type="button"
+                  class="btn-small im-btn im-btn--secondary im-btn--compact"
+                  (click)="openReturnModal(loan)"
+                  [disabled]="returningIds.has(loan._id!)"
+                >
+                  <lucide-angular
+                    name="rotate-ccw"
+                    [size]="14"
+                    class="inline-icon"
+                  ></lucide-angular>
+                  Mark Returned
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredLoans.length === 0">
+              <td colspan="7" class="empty-state">No loans matching your search.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer" *ngIf="loans.length > 0">
+        <div class="warning-badge">
+          <span class="dot"></span>
+          {{ loans.length }} items currently out
+        </div>
+      </div>
+    </div>
+
+    <!-- Return Logs Table -->
+    <div
+      id="tool-return-logs-panel"
+      role="tabpanel"
+      aria-labelledby="tool-return-logs-tab"
+      *ngIf="activeTab === 'logs'"
+    >
+      <div class="table-header">
+        <div class="header-with-note">
+          <h3>Return Logs</h3>
+          <span class="auto-delete-text">Auto-deletes in 14 days</span>
+        </div>
+        <span class="loan-count">Tools recently returned by technicians</span>
+      </div>
+
+      <div class="table-scroll alx-table-container" role="region" aria-label="Tool return logs" tabindex="0">
+        <table class="alx-table">
+          <thead>
+            <tr>
+              <th>TOOL NAME</th>
+              <th>TECHNICIAN</th>
+              <th>CHECKED OUT</th>
+              <th>RETURNED AT</th>
+              <th>CONDITION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of filteredReturnLogs">
+              <td>
+                <div class="tool-info">
+                  <span class="name">{{ log.toolName }}</span>
+                  <span class="tag">{{ log.assetTag }}</span>
+                </div>
+              </td>
+              <td class="held-by">{{ log.technicianName }}</td>
+              <td class="date-cell">{{ log.checkedOutAt | date: 'short' }}</td>
+              <td class="date-cell">{{ log.returnedAt | date: 'short' }}</td>
+              <td>
+                <span class="status-pill alx-table-status" [ngClass]="log.condition || 'good'">
+                  {{ (log.condition || 'good') | titlecase }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="filteredReturnLogs.length === 0">
+              <td colspan="5" class="empty-state">No return logs matching your search.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Return Confirmation Modal (US7.1) -->
+  <div class="modal-overlay" *ngIf="showReturnModal && activeReturnLoan" (click)="closeReturnModal()">
+    <div
+      class="modal-card"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="return-modal-title"
+    >
       <div class="modal-header">
         <h3 id="return-modal-title">Confirm Tool Return</h3>
-        <button type="button" class="btn-close" (click)="closeReturnModal()" aria-label="Close dialog">&times;</button>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="closeReturnModal()"
+          [disabled]="isReturningActiveLoan"
+          aria-label="Close dialog"
+        >
+          <lucide-angular name="x" [size]="18"></lucide-angular>
+        </button>
       </div>
       <div class="modal-body">
-        <div class="loan-summary">
-          <p><strong>Tool:</strong> {{ activeReturnLoan.toolName }}</p>
-          <p><strong>Asset Tag:</strong> <span class="sku-cell">{{ activeReturnLoan.assetTag }}</span></p>
-          <p><strong>Held By:</strong> {{ activeReturnLoan.technicianName }}</p>
+        <div class="modal-error-banner" role="alert" *ngIf="modalError">
+          <lucide-angular name="triangle-alert" [size]="16" class="inline-icon"></lucide-angular>
+          <span>{{ modalError }}</span>
         </div>
+
+        <div class="loan-summary">
+          <div class="loan-summary-row">
+            <span class="summary-label">Tool</span>
+            <span class="summary-value font-semibold">{{ activeReturnLoan.toolName }}</span>
+          </div>
+          <div class="loan-summary-row">
+            <span class="summary-label">Asset Tag</span>
+            <span class="summary-value sku-cell">{{ activeReturnLoan.assetTag }}</span>
+          </div>
+          <div class="loan-summary-row">
+            <span class="summary-label">Held By</span>
+            <span class="summary-value">{{ activeReturnLoan.technicianName }}</span>
+          </div>
+        </div>
+
         <div class="form-group">
           <label for="modal-return-condition">Return Condition <span class="required">*</span></label>
-          <select id="modal-return-condition" class="form-select" [(ngModel)]="returnCondition">
+          <select
+            id="modal-return-condition"
+            class="form-select"
+            [(ngModel)]="returnCondition"
+            (change)="onConditionChange()"
+          >
             <option value="good">Good (Normal Condition)</option>
             <option value="damaged">Damaged (Requires RMA / Quarantine)</option>
             <option value="incomplete">Incomplete (Inspection Hold)</option>
           </select>
         </div>
+
         <div class="disposition-alert" [ngClass]="returnCondition">
-          @if (returnCondition === 'good') {
-            <div class="disposition-text">
-              <strong>Resulting Disposition:</strong> Tool will be returned to service and immediately available for checkout.
-            </div>
-          }
-          @if (returnCondition === 'damaged') {
-            <div class="disposition-text">
-              <strong>Resulting Disposition:</strong> Tool will be placed in quarantine and an RMA case will be filed for supplier return.
-            </div>
-          }
-          @if (returnCondition === 'incomplete') {
-            <div class="disposition-text">
-              <strong>Resulting Disposition:</strong> Tool will be placed on inspection hold until missing components are resolved.
-            </div>
-          }
+          <lucide-angular
+            [name]="returnCondition === 'good' ? 'circle-check-big' : 'triangle-alert'"
+            [size]="18"
+            class="inline-icon alert-icon"
+          ></lucide-angular>
+          <div *ngIf="returnCondition === 'good'" class="disposition-text">
+            <strong>Resulting Disposition:</strong> Tool will be returned to service and immediately available for checkout.
+          </div>
+          <div *ngIf="returnCondition === 'damaged'" class="disposition-text">
+            <strong>Resulting Disposition:</strong> Tool will be placed in quarantine and an RMA case will be filed for supplier return.
+          </div>
+          <div *ngIf="returnCondition === 'incomplete'" class="disposition-text">
+            <strong>Resulting Disposition:</strong> Tool will be placed on inspection hold until missing components are resolved.
+          </div>
         </div>
+
         <div class="form-group">
-          <label for="modal-return-notes">Notes / Observations</label>
+          <div class="label-with-hint">
+            <label for="modal-return-notes">
+              Notes / Observations
+              <span class="required" *ngIf="isNotesRequired">*</span>
+            </label>
+            <span class="field-hint" *ngIf="isNotesRequired">Required for damaged or incomplete tools</span>
+          </div>
           <textarea
             id="modal-return-notes"
             class="form-textarea"
             [(ngModel)]="returnNotes"
+            (input)="modalError = ''"
             rows="3"
             placeholder="Add details regarding item condition, damage description, or missing parts..."
           ></textarea>
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="im-btn im-btn--secondary" (click)="closeReturnModal()">Cancel</button>
+        <button
+          type="button"
+          class="im-btn im-btn--secondary"
+          (click)="closeReturnModal()"
+          [disabled]="isReturningActiveLoan"
+        >
+          Cancel
+        </button>
         <button
           type="button"
           class="im-btn im-btn--primary"
-          [disabled]="returningIds.has(activeReturnLoan._id!)"
+          [disabled]="isConfirmDisabled"
           (click)="confirmReturn()"
-          >
-          Confirm Return
+        >
+          <lucide-angular
+            *ngIf="isReturningActiveLoan"
+            name="rotate-ccw"
+            [size]="15"
+            class="inline-icon spin"
+          ></lucide-angular>
+          {{ isReturningActiveLoan ? 'Confirming…' : 'Confirm Return' }}
         </button>
       </div>
     </div>
   </div>
-}
 </div>
