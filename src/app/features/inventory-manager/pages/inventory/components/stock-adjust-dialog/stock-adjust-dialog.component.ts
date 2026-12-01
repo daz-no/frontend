@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -23,6 +23,7 @@ interface ShortageDetail {
   standalone: true,
   imports: [CommonModule, FormsModule, PortalIconsModule],
   templateUrl: './stock-adjust-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./stock-adjust-dialog.component.css'],
 })
 export class StockAdjustDialogComponent implements OnChanges {
