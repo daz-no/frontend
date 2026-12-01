@@ -1,4 +1,4 @@
-import { provideHttpClient, withXhr } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,7 +15,7 @@ describe('OrderCreationComponent HTTP contract', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [ApiService, provideHttpClient(withXhr()), provideHttpClientTesting()],
+      providers: [ApiService, provideHttpClient(), provideHttpClientTesting()],
     });
     component = new OrderCreationComponent(
       TestBed.inject(ApiService),

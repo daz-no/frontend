@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
-
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PortalIconsModule } from '../../../../../../../shared/components/portal-icons/portal-icons.module';
 import { RouterModule } from '@angular/router';
@@ -21,9 +21,8 @@ export interface ProductSupplierChange {
 @Component({
   selector: 'app-order-item-search',
   standalone: true,
-  imports: [FormsModule, PortalIconsModule, RouterModule],
+  imports: [CommonModule, FormsModule, PortalIconsModule, RouterModule],
   templateUrl: './order-item-search.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './order-item-search.component.css'
 })
 export class OrderItemSearchComponent implements OnChanges {
