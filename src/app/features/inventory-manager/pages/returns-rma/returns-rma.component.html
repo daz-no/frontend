@@ -1,23 +1,17 @@
 
 <div class="rma-container">
   <!-- Success Toast -->
-  @if (successMessage) {
-    <div class="toast toast-success" role="status">
-      <lucide-angular name="check" [size]="16" class="inline-icon"></lucide-angular>
-      {{ successMessage }}
-    </div>
-  }
+  <div class="toast toast-success" *ngIf="successMessage" role="status">
+    <lucide-angular name="check" [size]="16" class="inline-icon"></lucide-angular>
+    {{ successMessage }}
+  </div>
 
   <!-- Error Toast -->
-  @if (error) {
-    <div class="toast toast-error" role="alert">
-      <lucide-angular name="triangle-alert" [size]="16" class="inline-icon"></lucide-angular>
-      {{ error }}
-      @if (!submitting && leftoverReturns.length === 0 && rmaCases.length === 0) {
-        <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadAllData()">Retry</button>
-      }
-    </div>
-  }
+  <div class="toast toast-error" *ngIf="error" role="alert">
+    <lucide-angular name="triangle-alert" [size]="16" class="inline-icon"></lucide-angular>
+    {{ error }}
+    <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" *ngIf="!submitting && leftoverReturns.length === 0 && rmaCases.length === 0" (click)="loadAllData()">Retry</button>
+  </div>
 
   <!-- Header -->
   <div class="header">
@@ -31,12 +25,14 @@
   <!-- Summary Stats -->
   <div class="stats-row">
     <div class="stat-card">
-      <div class="stat-icon stat-icon-blue">
-        <lucide-angular name="rotate-ccw" [size]="20"></lucide-angular>
-      </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ summary.leftoverReturns.total }}</span>
-        <span class="stat-label">Total Returns</span>
+      <div class="stat-main">
+        <div class="stat-icon stat-icon-blue">
+          <lucide-angular name="rotate-ccw" [size]="20"></lucide-angular>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Total Returns</span>
+          <span class="stat-value">{{ summary.leftoverReturns.total }}</span>
+        </div>
       </div>
       <div class="stat-footer">
         <span>{{ summary.leftoverReturns.restoredToStock }} restored</span>
@@ -44,24 +40,28 @@
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon stat-icon-amber">
-        <lucide-angular name="triangle-alert" [size]="20"></lucide-angular>
-      </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ summary.rmaCases.active }}</span>
-        <span class="stat-label">Active RMA Cases</span>
+      <div class="stat-main">
+        <div class="stat-icon stat-icon-amber">
+          <lucide-angular name="triangle-alert" [size]="20"></lucide-angular>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Active RMA Cases</span>
+          <span class="stat-value">{{ summary.rmaCases.active }}</span>
+        </div>
       </div>
       <div class="stat-footer">
         <span>{{ summary.rmaCases.total }} total cases</span>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon stat-icon-red">
-        <lucide-angular name="circle-alert" [size]="20"></lucide-angular>
-      </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ summary.quarantine.active }}</span>
-        <span class="stat-label">Quarantined Items</span>
+      <div class="stat-main">
+        <div class="stat-icon stat-icon-red">
+          <lucide-angular name="circle-alert" [size]="20"></lucide-angular>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Quarantined Items</span>
+          <span class="stat-value">{{ summary.quarantine.active }}</span>
+        </div>
       </div>
       <div class="stat-footer">
         <span>{{ summary.quarantine.disposed }} disposed</span>
@@ -70,448 +70,471 @@
   </div>
 
   <!-- Loading Skeleton -->
-  @if (loading) {
-    <div class="skeleton-container" role="status" aria-label="Loading returns data">
-      <div class="skeleton-block skeleton-lg"></div>
-      <div class="skeleton-block skeleton-md"></div>
-    </div>
-  }
+  <div class="skeleton-container" *ngIf="loading" role="status" aria-label="Loading returns data">
+    <div class="skeleton-block skeleton-lg"></div>
+    <div class="skeleton-block skeleton-md"></div>
+  </div>
 
-  @if (!loading) {
-    <div class="main-grid">
-      <!-- Left: Leftover Entry Form -->
-      <div class="card-panel glass-panel">
-        <div class="panel-header">
-          <lucide-angular name="clipboard-list" [size]="20" class="inline-icon"></lucide-angular>
-          <h2>Leftover Entry</h2>
-        </div>
-        <div class="form-body">
-          <div class="form-group">
-            <label for="return-handover">Completed Handover</label>
-            <select id="return-handover" [(ngModel)]="leftoverForm.warehousePickRequestId" (ngModelChange)="selectHandover($event)" class="form-input">
-              <option value="" disabled>Select a completed warehouse request</option>
-              @for (request of handedOverRequests; track request) {
-                <option [value]="request.requestId">
-                  {{ request.requestId }} — Job {{ request.jobId }} — {{ request.assignedTeamName || 'Assigned team' }}
-                </option>
-              }
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="return-line">Handed-over Item</label>
-            <select id="return-line" [(ngModel)]="leftoverForm.warehouseLineId" (ngModelChange)="selectHandoverLine($event)" class="form-input" [disabled]="!selectedHandover">
-              <option value="" disabled>Select an item from the handover</option>
-              @for (item of selectedHandover?.items; track item) {
-                <option [value]="item.lineId">
-                  {{ item.name }} ({{ item.sku }}) — handed over {{ item.qty }}
-                </option>
-              }
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Quantity Returned</label>
-            <input type="number" [(ngModel)]="leftoverForm.quantityReturned" min="1" class="form-input">
-          </div>
-          <div class="form-group">
-            <label>Condition</label>
-            <select [(ngModel)]="leftoverForm.condition" class="form-input">
-              <option value="good">Good — Restock</option>
-              <option value="damaged">Damaged — Quarantine</option>
-              <option value="scrap">Scrap — Quarantine</option>
-            </select>
-          </div>
-          @if (leftoverForm.condition !== 'good') {
-            <div class="form-group">
-              <label>Notes</label>
-              <textarea [(ngModel)]="leftoverForm.notes" placeholder="Describe the damage or reason..." class="form-input form-textarea"></textarea>
-            </div>
-          }
-          <button
-            type="button"
-            class="btn-primary im-btn im-btn--primary"
-            [disabled]="!isLeftoverFormValid || submitting"
-            (click)="submitLeftoverReturn()"
-            >
-            @if (!submitting) {
-              <lucide-angular name="plus" [size]="16" class="inline-icon"></lucide-angular>
-            }
-            {{ submitting ? 'Processing...' : (leftoverForm.condition === 'good' ? 'Add back to Stock' : 'Move to Quarantine') }}
-          </button>
-          <div class="note-box">
-            <p>Note: Items marked as "Damaged" or "Scrap" will be automatically moved to the Quarantine Zone below.</p>
-          </div>
-        </div>
-        <!-- Recent Returns Log -->
-        @if (filteredLeftoverReturns.length > 0) {
-          <div class="recent-returns">
-            <h3>Recent Returns</h3>
-            @for (ret of filteredLeftoverReturns.slice(0, 5); track ret) {
-              <div class="return-item">
-                <div class="return-info">
-                  <span class="return-name">{{ ret.itemName }}</span>
-                  <span class="return-meta">{{ ret.quantityReturned }} units • Job {{ ret.jobId }}</span>
-                </div>
-                <span class="condition-badge" [ngClass]="ret.condition">
-                  {{ ret.condition }}
-                </span>
-              </div>
-            }
-          </div>
-        }
+  <div class="main-grid" *ngIf="!loading">
+    <!-- Left: Leftover Entry Form -->
+    <div class="card-panel glass-panel">
+      <div class="panel-header">
+        <lucide-angular name="clipboard-list" [size]="20" class="inline-icon"></lucide-angular>
+        <h2>Leftover Entry</h2>
       </div>
-      <!-- Right: Defective / RMA Log -->
-      <div class="card-panel glass-panel">
-        <div class="panel-header">
-          <lucide-angular name="triangle-alert" [size]="20" class="inline-icon"></lucide-angular>
-          <div class="title-group">
-            <h2>Defective / RMA Log</h2>
-            <span class="subtitle">{{ summary.rmaCases.active }} active RMA cases</span>
-          </div>
-          <button type="button" class="btn-new-rma im-btn im-btn--primary" (click)="openRmaModal()">
-            <lucide-angular name="plus" [size]="16" class="inline-icon"></lucide-angular>
-            New RMA
-          </button>
+
+      <div class="form-body">
+        <div class="form-group">
+          <label for="return-handover">Completed Handover</label>
+          <select id="return-handover" [(ngModel)]="leftoverForm.warehousePickRequestId" (ngModelChange)="selectHandover($event)" class="form-input">
+            <option value="" disabled>Select a completed warehouse request</option>
+            <option *ngFor="let request of handedOverRequests" [value]="request.requestId">
+              {{ request.requestId }} — Job {{ request.jobId }} — {{ request.assignedTeamName || 'Assigned team' }}
+            </option>
+          </select>
         </div>
-        <!-- Empty state -->
-        @if (filteredRmaCases.length === 0) {
-          <div class="empty-state">
-            <lucide-angular name="clipboard-list" [size]="40" class="empty-icon"></lucide-angular>
-            <p>No RMA cases found</p>
-            <span>Create a new RMA case to track defective items</span>
+        <div class="form-group">
+          <label for="return-line">Handed-over Item</label>
+          <select id="return-line" [(ngModel)]="leftoverForm.warehouseLineId" (ngModelChange)="selectHandoverLine($event)" class="form-input" [disabled]="!selectedHandover">
+            <option value="" disabled>Select an item from the handover</option>
+            <option *ngFor="let item of selectedHandover?.items" [value]="item.lineId">
+              {{ item.name }} ({{ item.sku }}) — handed over {{ item.qty }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity Returned</label>
+          <input type="number" [(ngModel)]="leftoverForm.quantityReturned" min="1" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Condition</label>
+          <select [(ngModel)]="leftoverForm.condition" class="form-input">
+            <option value="good">Good — Restock</option>
+            <option value="damaged">Damaged — Quarantine</option>
+            <option value="scrap">Scrap — Quarantine</option>
+          </select>
+        </div>
+        <div class="form-group" *ngIf="leftoverForm.condition !== 'good'">
+          <label>Notes</label>
+          <textarea [(ngModel)]="leftoverForm.notes" placeholder="Describe the damage or reason..." class="form-input form-textarea"></textarea>
+        </div>
+
+        <button
+          type="button"
+            class="btn-primary im-btn im-btn--primary"
+          [disabled]="!isLeftoverFormValid || submitting"
+          (click)="submitLeftoverReturn()"
+        >
+          <lucide-angular name="plus" [size]="16" class="inline-icon" *ngIf="!submitting"></lucide-angular>
+          {{ submitting ? 'Processing...' : (leftoverForm.condition === 'good' ? 'Add back to Stock' : 'Move to Quarantine') }}
+        </button>
+
+        <div class="note-box">
+          <p>Note: Items marked as "Damaged" or "Scrap" will be automatically moved to the Quarantine Zone below.</p>
+        </div>
+      </div>
+
+      <!-- Recent Returns Log -->
+      <div class="recent-returns" *ngIf="filteredLeftoverReturns.length > 0">
+        <h3>Recent Returns</h3>
+        <div class="return-item" *ngFor="let ret of filteredLeftoverReturns.slice(0, 5)">
+          <div class="return-info">
+            <span class="return-name">{{ ret.itemName }}</span>
+            <span class="return-meta">{{ ret.quantityReturned }} units • Job {{ ret.jobId }}</span>
           </div>
-        }
-        @if (filteredRmaCases.length > 0) {
-          <div class="log-table-container alx-table-container" role="region" aria-label="RMA cases" tabindex="0">
-            <table class="alx-table">
-              <thead>
-                <tr>
-                  <th>RMA / SERIAL</th>
-                  <th>FAULT DESCRIPTION</th>
-                  <th>DATE</th>
-                  <th>STATUS</th>
-                  <th class="actions-cell">ACTION</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (rma of filteredRmaCases; track rma) {
-                  <tr>
-                    <td>
-                      <div class="serial-cell">
-                        <span class="serial">{{ rma.serialNumber }}</span>
-                        <span class="by">{{ rma.rmaId }} • By: {{ rma.reportedBy }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="fault-cell">
-                        <span class="fault">{{ rma.faultDescription }}</span>
-                        @if (rma.itemName) {
-                          <span class="by">Item: {{ rma.itemName }}</span>
-                        }
-                      </div>
-                    </td>
-                    <td class="date date-cell">{{ formatDate(rma.createdAt) }}</td>
-                    <td class="actions-cell">
-                      <span class="rma-status-badge alx-table-status" [ngClass]="'status-' + rma.status">
-                        {{ rmaStatusLabels[rma.status] }}
-                      </span>
-                    </td>
-                    <td>
-                      <div class="rma-action-buttons">
-                        <!-- Under Review: Internal Repair or Send to Supplier -->
-                        @if (rma.status === 'under-review') {
-                          <button
-                            type="button"
-                            class="btn-advance"
-                            (click)="openInternalRepairModal(rma)"
-                            [disabled]="pendingActionIds.has(rma.rmaId)"
-                            title="Resolve via internal repair"
-                            >
-                            <lucide-angular name="wrench" [size]="14" class="inline-icon"></lucide-angular>
-                            Internal Repair
-                          </button>
-                          <button
-                            type="button"
-                            class="btn-advance"
-                            (click)="sendToSupplier(rma)"
-                            [disabled]="pendingActionIds.has(rma.rmaId)"
-                            title="Send to supplier"
-                            >
-                            <lucide-angular name="truck" [size]="14" class="inline-icon"></lucide-angular>
-                            Send to Supplier
-                          </button>
-                        }
-                        <!-- Sent to Supplier: advance to replacement pending or receive directly -->
-                        @if (rma.status === 'sent-to-supplier') {
-                          <button
-                            type="button"
-                            class="btn-advance"
-                            (click)="advanceRmaStatus(rma)"
-                            [disabled]="pendingActionIds.has(rma.rmaId)"
-                            title="Move to Replacement Pending"
-                            >
-                            <lucide-angular name="clock" [size]="14" class="inline-icon"></lucide-angular>
-                            Awaiting Repl.
-                          </button>
-                          <button
-                            type="button"
-                            class="btn-advance"
-                            (click)="openReplacementModal(rma)"
-                            [disabled]="pendingActionIds.has(rma.rmaId)"
-                            title="Receive supplier replacement"
-                            >
-                            <lucide-angular name="package-check" [size]="14" class="inline-icon"></lucide-angular>
-                            Receive Repl.
-                          </button>
-                        }
-                        <!-- Replacement Pending: receive replacement -->
-                        @if (rma.status === 'replacement-pending') {
-                          <button
-                            type="button"
-                            class="btn-advance"
-                            (click)="openReplacementModal(rma)"
-                            [disabled]="pendingActionIds.has(rma.rmaId)"
-                            title="Receive supplier replacement"
-                            >
-                            <lucide-angular name="package-check" [size]="14" class="inline-icon"></lucide-angular>
-                            Receive Repl.
-                          </button>
-                        }
-                        <!-- Standard next status for reported, resolved -->
-                        @if (rmaNextStatus[rma.status] && rma.status !== 'under-review' && rma.status !== 'sent-to-supplier') {
-                          <button
-                            type="button"
-                            class="btn-advance"
-                            (click)="advanceRmaStatus(rma)"
-                            [disabled]="pendingActionIds.has(rma.rmaId)"
-                            [title]="'Move to ' + getNextStatusLabel(rma.status)"
-                            >
-                            <lucide-angular name="chevron-right" [size]="14" class="inline-icon"></lucide-angular>
-                            {{ getNextStatusLabel(rma.status) }}
-                          </button>
-                        }
-                        @if (rma.status === 'closed') {
-                          <span class="closed-label">Closed</span>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
+          <span class="condition-badge" [ngClass]="ret.condition">
+            {{ ret.condition }}
+          </span>
+        </div>
       </div>
     </div>
-  }
+
+    <!-- Right: Defective / RMA Log -->
+    <div class="card-panel glass-panel">
+      <div class="panel-header">
+        <lucide-angular name="triangle-alert" [size]="20" class="inline-icon"></lucide-angular>
+        <div class="title-group">
+          <h2>Defective / RMA Log</h2>
+          <span class="subtitle">{{ summary.rmaCases.active }} active RMA cases</span>
+        </div>
+        <button type="button" class="btn-new-rma im-btn im-btn--primary" (click)="openRmaModal()">
+          <lucide-angular name="plus" [size]="16" class="inline-icon"></lucide-angular>
+          New RMA
+        </button>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="filteredRmaCases.length === 0">
+        <lucide-angular name="clipboard-list" [size]="40" class="empty-icon"></lucide-angular>
+        <p>No RMA cases found</p>
+        <span>Create a new RMA case to track defective items</span>
+      </div>
+
+      <div class="log-table-container alx-table-container" *ngIf="filteredRmaCases.length > 0" role="region" aria-label="RMA cases" tabindex="0">
+        <table class="alx-table">
+          <thead>
+            <tr>
+              <th>RMA / SERIAL</th>
+              <th>FAULT DESCRIPTION</th>
+              <th>DATE</th>
+              <th>STATUS</th>
+              <th class="actions-cell">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rma of filteredRmaCases">
+              <td>
+                <div class="serial-cell">
+                  <span class="serial">{{ rma.serialNumber }}</span>
+                  <span class="by">{{ rma.rmaId }} • By: {{ rma.reportedBy }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="fault-cell">
+                  <span class="fault">{{ rma.faultDescription }}</span>
+                  <span class="by" *ngIf="rma.itemName">Item: {{ rma.itemName }}</span>
+                </div>
+              </td>
+              <td class="date date-cell">{{ formatDate(rma.createdAt) }}</td>
+              <td class="actions-cell">
+                <span class="rma-status-badge alx-table-status" [ngClass]="'status-' + rma.status">
+                  {{ rmaStatusLabels[rma.status] }}
+                </span>
+              </td>
+              <td>
+                <div class="rma-action-buttons">
+                  <!-- Under Review: Internal Repair or Send to Supplier -->
+                  <ng-container *ngIf="rma.status === 'under-review'">
+                    <button
+                      type="button"
+                      class="btn-advance"
+                      (click)="openInternalRepairModal(rma)"
+                      [disabled]="pendingActionIds.has(rma.rmaId)"
+                      title="Resolve via internal repair"
+                    >
+                      <lucide-angular name="wrench" [size]="14" class="inline-icon"></lucide-angular>
+                      Internal Repair
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-advance"
+                      (click)="sendToSupplier(rma)"
+                      [disabled]="pendingActionIds.has(rma.rmaId)"
+                      title="Send to supplier"
+                    >
+                      <lucide-angular name="truck" [size]="14" class="inline-icon"></lucide-angular>
+                      Send to Supplier
+                    </button>
+                  </ng-container>
+
+                  <!-- Sent to Supplier: advance to replacement pending or receive directly -->
+                  <ng-container *ngIf="rma.status === 'sent-to-supplier'">
+                    <button
+                      type="button"
+                      class="btn-advance"
+                      (click)="advanceRmaStatus(rma)"
+                      [disabled]="pendingActionIds.has(rma.rmaId)"
+                      title="Move to Replacement Pending"
+                    >
+                      <lucide-angular name="clock" [size]="14" class="inline-icon"></lucide-angular>
+                      Awaiting Repl.
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-advance"
+                      (click)="openReplacementModal(rma)"
+                      [disabled]="pendingActionIds.has(rma.rmaId)"
+                      title="Receive supplier replacement"
+                    >
+                      <lucide-angular name="package-check" [size]="14" class="inline-icon"></lucide-angular>
+                      Receive Repl.
+                    </button>
+                  </ng-container>
+
+                  <!-- Replacement Pending: receive replacement -->
+                  <ng-container *ngIf="rma.status === 'replacement-pending'">
+                    <button
+                      type="button"
+                      class="btn-advance"
+                      (click)="openReplacementModal(rma)"
+                      [disabled]="pendingActionIds.has(rma.rmaId)"
+                      title="Receive supplier replacement"
+                    >
+                      <lucide-angular name="package-check" [size]="14" class="inline-icon"></lucide-angular>
+                      Receive Repl.
+                    </button>
+                  </ng-container>
+
+                  <!-- Standard next status for reported, resolved -->
+                  <button
+                    type="button"
+                    class="btn-advance"
+                    *ngIf="rmaNextStatus[rma.status] && rma.status !== 'under-review' && rma.status !== 'sent-to-supplier'"
+                    (click)="advanceRmaStatus(rma)"
+                    [disabled]="pendingActionIds.has(rma.rmaId)"
+                    [title]="'Move to ' + getNextStatusLabel(rma.status)"
+                  >
+                    <lucide-angular name="chevron-right" [size]="14" class="inline-icon"></lucide-angular>
+                    {{ getNextStatusLabel(rma.status) }}
+                  </button>
+
+                  <span class="closed-label" *ngIf="rma.status === 'closed'">Closed</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
   <!-- Bottom: Quarantine Zone -->
-  @if (!loading) {
-    <div class="quarantine-section">
-      <div class="quarantine-header">
-        <div class="header-left">
-          <lucide-angular name="circle-alert" [size]="24" class="inline-icon quarantine-icon"></lucide-angular>
-          <div class="title-group">
-            <h2>Quarantine Zone</h2>
-            <span class="subtitle">Items damaged or incomplete — pending disposal decision</span>
-          </div>
+  <div class="quarantine-section" *ngIf="!loading">
+    <div class="quarantine-header">
+      <div class="header-left">
+        <lucide-angular name="circle-alert" [size]="24" class="inline-icon quarantine-icon"></lucide-angular>
+        <div class="title-group">
+          <h2>Quarantine Zone</h2>
+          <span class="subtitle">Items damaged or incomplete — pending disposal decision</span>
         </div>
-        <span class="items-badge">{{ filteredQuarantineItems.length }} items • Cannot be sold</span>
       </div>
-      <!-- Empty state -->
-      @if (filteredQuarantineItems.length === 0) {
-        <div class="quarantine-empty">
-          <lucide-angular name="check" [size]="32" class="empty-icon-green"></lucide-angular>
-          <p>No items in quarantine</p>
-        </div>
-      }
-      @if (filteredQuarantineItems.length > 0) {
-        <div class="quarantine-table-container alx-table-container" role="region" aria-label="Quarantined inventory items" tabindex="0">
-          <table class="quarantine-table alx-table alx-table--danger">
-            <thead>
-              <tr>
-                <th>ITEM NAME</th>
-                <th>QUANTITY</th>
-                <th>REASON</th>
-                <th>DATE ADDED</th>
-                <th>LOCATION</th>
-                <th class="actions-cell">ACTION</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of filteredQuarantineItems; track item) {
-                <tr>
-                  <td>{{ item.itemName }}</td>
-                  <td class="num-cell">{{ item.quantity }} {{ item.unit }}</td>
-                  <td>{{ item.reason }}</td>
-                  <td class="date-cell">{{ formatDate(item.createdAt) }}</td>
-                  <td>{{ item.location || '—' }}</td>
-                  <td class="actions-cell">
-                    @if (confirmDisposeId !== item.quarantineId) {
-                      <div class="action-cell">
-                        <button type="button" class="btn-danger im-btn im-btn--danger im-btn--compact" (click)="confirmDispose(item.quarantineId)">Dispose</button>
-                      </div>
-                    }
-                    @if (confirmDisposeId === item.quarantineId) {
-                      <div class="confirm-actions">
-                        <span class="confirm-text">Confirm?</span>
-                        <button type="button" class="btn-danger-sm im-btn im-btn--danger im-btn--compact" (click)="disposeItem(item.quarantineId)" [disabled]="pendingActionIds.has(item.quarantineId)">Yes</button>
-                        <button type="button" class="btn-cancel-sm im-btn im-btn--secondary im-btn--compact" (click)="cancelDispose()">No</button>
-                      </div>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
+      <div class="header-right">
+        <span class="items-badge">{{ filteredQuarantineItems.length }} items • Cannot be sold</span>
+        <button type="button" class="btn-new-rma im-btn im-btn--primary" (click)="openQuarantineModal()">
+          <lucide-angular name="plus" [size]="16" class="inline-icon"></lucide-angular>
+          Add Item
+        </button>
+      </div>
     </div>
-  }
+
+    <!-- Empty state -->
+    <div class="quarantine-empty" *ngIf="filteredQuarantineItems.length === 0">
+      <lucide-angular name="check" [size]="32" class="empty-icon-green"></lucide-angular>
+      <p>No items in quarantine</p>
+    </div>
+
+    <div class="quarantine-table-container alx-table-container" *ngIf="filteredQuarantineItems.length > 0" role="region" aria-label="Quarantined inventory items" tabindex="0">
+      <table class="quarantine-table alx-table alx-table--danger">
+        <thead>
+          <tr>
+            <th>ITEM NAME</th>
+            <th>QUANTITY</th>
+            <th>REASON</th>
+            <th>DATE ADDED</th>
+            <th>LOCATION</th>
+            <th class="actions-cell">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of filteredQuarantineItems">
+            <td>{{ item.itemName }}</td>
+            <td class="num-cell">{{ item.quantity }} {{ item.unit }}</td>
+            <td>{{ item.reason }}</td>
+            <td class="date-cell">{{ formatDate(item.createdAt) }}</td>
+            <td>{{ item.location || '—' }}</td>
+            <td class="actions-cell">
+              <div class="action-cell" *ngIf="confirmDisposeId !== item.quarantineId && confirmDeleteId !== item.quarantineId">
+                <button type="button" class="btn-danger im-btn im-btn--danger im-btn--compact" (click)="confirmDispose(item.quarantineId)">Dispose</button>
+                <button type="button" class="btn-secondary im-btn im-btn--secondary im-btn--compact" (click)="confirmDelete(item.quarantineId)">Return to Stock</button>
+              </div>
+              <div class="confirm-actions" *ngIf="confirmDisposeId === item.quarantineId">
+                <span class="confirm-text">Dispose permanently?</span>
+                <button type="button" class="btn-danger-sm im-btn im-btn--danger im-btn--compact" (click)="disposeItem(item.quarantineId)" [disabled]="pendingActionIds.has(item.quarantineId)">Yes</button>
+                <button type="button" class="btn-cancel-sm im-btn im-btn--secondary im-btn--compact" (click)="cancelDispose()">No</button>
+              </div>
+              <div class="confirm-actions" *ngIf="confirmDeleteId === item.quarantineId">
+                <span class="confirm-text">Return this stock to inventory?</span>
+                <button type="button" class="btn-danger-sm im-btn im-btn--danger im-btn--compact" (click)="deleteQuarantineItem(item.quarantineId)" [disabled]="pendingActionIds.has(item.quarantineId)">Yes</button>
+                <button type="button" class="btn-cancel-sm im-btn im-btn--secondary im-btn--compact" (click)="cancelDelete()">No</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
   <!-- New RMA Modal -->
-  @if (showRmaModal) {
-    <div class="modal-overlay" (click)="closeRmaModal()">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rma-dialog-title" aria-describedby="rma-dialog-description" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <h2 id="rma-dialog-title">New RMA Case</h2>
-          <button type="button" class="modal-close im-btn im-btn--close" aria-label="Close RMA dialog" (click)="closeRmaModal()" [disabled]="submitting">
-            <lucide-angular name="x" [size]="20"></lucide-angular>
-          </button>
-        </div>
-        <div class="modal-body">
-          <p id="rma-dialog-description" class="dialog-description">Register a defective serialized item for supplier review and resolution tracking.</p>
-          <div class="form-group">
-            <label>Serial Number *</label>
-            <input type="text" [(ngModel)]="rmaForm.serialNumber" placeholder="e.g., CAR-IND-2024-2234" class="form-input">
-            @if (matchingRmaAssets.length) {
-              <div class="autocomplete-results">
-                @for (asset of matchingRmaAssets; track asset) {
-                  <button type="button" (click)="selectRmaAsset(asset.item, asset.serial)">
-                    {{ asset.serial }} — {{ asset.item.name }} ({{ asset.item.sku }})
-                  </button>
-                }
-              </div>
-            }
-          </div>
-          <div class="form-group">
-            <label>Item Name</label>
-            <input type="text" [(ngModel)]="rmaForm.itemName" placeholder="Select a serial number" class="form-input" readonly>
-          </div>
-          <div class="form-group">
-            <label>Fault Description *</label>
-            <textarea [(ngModel)]="rmaForm.faultDescription" placeholder="Describe the defect..." class="form-input form-textarea"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Type</label>
-            <select [(ngModel)]="rmaForm.type" class="form-input">
-              <option value="Single">Single Unit</option>
-              <option value="Kit">Kit</option>
-              <option value="Bundle">Bundle</option>
-            </select>
+  <div class="modal-overlay" *ngIf="showRmaModal" (click)="closeRmaModal()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rma-dialog-title" aria-describedby="rma-dialog-description" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 id="rma-dialog-title">New RMA Case</h2>
+        <button type="button" class="modal-close im-btn im-btn--close" aria-label="Close RMA dialog" (click)="closeRmaModal()" [disabled]="submitting">
+          <lucide-angular name="x" [size]="20"></lucide-angular>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="rma-dialog-description" class="dialog-description">Register a defective serialized item for supplier review and resolution tracking.</p>
+        <div class="form-group">
+          <label>Serial Number *</label>
+          <input type="text" [(ngModel)]="rmaForm.serialNumber" placeholder="e.g., CAR-IND-2024-2234" class="form-input">
+          <div class="autocomplete-results" *ngIf="matchingRmaAssets.length">
+            <button type="button" *ngFor="let asset of matchingRmaAssets" (click)="selectRmaAsset(asset.item, asset.serial)">
+              {{ asset.serial }} — {{ asset.item.name }} ({{ asset.item.sku }})
+            </button>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeRmaModal()">Cancel</button>
-          <button type="button" class="btn-primary im-btn im-btn--primary" [disabled]="!isRmaFormValid || submitting" (click)="submitRmaCase()">
-            {{ submitting ? 'Creating...' : 'Create RMA Case' }}
-          </button>
+        <div class="form-group">
+          <label>Item Name</label>
+          <input type="text" [(ngModel)]="rmaForm.itemName" placeholder="Select a serial number" class="form-input" readonly>
+        </div>
+        <div class="form-group">
+          <label>Fault Description *</label>
+          <textarea [(ngModel)]="rmaForm.faultDescription" placeholder="Describe the defect..." class="form-input form-textarea"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select [(ngModel)]="rmaForm.type" class="form-input">
+            <option value="Single">Single Unit</option>
+            <option value="Kit">Kit</option>
+            <option value="Bundle">Bundle</option>
+          </select>
         </div>
       </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeRmaModal()">Cancel</button>
+        <button type="button" class="btn-primary im-btn im-btn--primary" [disabled]="!isRmaFormValid || submitting" (click)="submitRmaCase()">
+          {{ submitting ? 'Creating...' : 'Create RMA Case' }}
+        </button>
+      </div>
     </div>
-  }
+  </div>
+
+  <!-- Manual Add to Quarantine Modal -->
+  <div class="modal-overlay" *ngIf="showQuarantineModal" (click)="closeQuarantineModal()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="quarantine-dialog-title" aria-describedby="quarantine-dialog-description" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 id="quarantine-dialog-title">Add Item to Quarantine</h2>
+        <button type="button" class="modal-close im-btn im-btn--close" aria-label="Close dialog" (click)="closeQuarantineModal()" [disabled]="submitting">
+          <lucide-angular name="x" [size]="20"></lucide-angular>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="quarantine-dialog-description" class="dialog-description">Manually place an item in quarantine — for example, stock found damaged during a stocktake or inspection outside a return or receipt.</p>
+        <div class="form-group">
+          <label for="quarantine-item-name">Item Name *</label>
+          <input id="quarantine-item-name" type="text" [ngModel]="quarantineForm.itemName" (ngModelChange)="onQuarantineItemNameChange($event)" placeholder="e.g., R410A Refrigerant Cylinder" class="form-input">
+          <div class="autocomplete-results" *ngIf="matchingQuarantineItems.length">
+            <button type="button" *ngFor="let item of matchingQuarantineItems" (click)="selectQuarantineItem(item)">
+              {{ item.name }} ({{ item.sku }})
+            </button>
+          </div>
+          <p class="field-hint" *ngIf="!quarantineForm.itemId">Pick a matching inventory item so it can later be returned to stock automatically.</p>
+        </div>
+        <div class="form-group">
+          <label for="quarantine-quantity">Quantity *</label>
+          <input id="quarantine-quantity" type="number" [(ngModel)]="quarantineForm.quantity" min="1" class="form-input">
+        </div>
+        <div class="form-group">
+          <label for="quarantine-unit">Unit</label>
+          <input id="quarantine-unit" type="text" [(ngModel)]="quarantineForm.unit" placeholder="units" class="form-input">
+        </div>
+        <div class="form-group">
+          <label for="quarantine-reason">Reason *</label>
+          <textarea id="quarantine-reason" [(ngModel)]="quarantineForm.reason" placeholder="Describe why this item is being quarantined..." class="form-input form-textarea"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="quarantine-location">Location</label>
+          <input id="quarantine-location" type="text" [(ngModel)]="quarantineForm.location" placeholder="e.g., Warehouse A, Bin 12" class="form-input">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeQuarantineModal()">Cancel</button>
+        <button type="button" class="btn-primary im-btn im-btn--primary" [disabled]="!isQuarantineFormValid || submitting" (click)="submitQuarantineItem()">
+          {{ submitting ? 'Adding...' : 'Add to Quarantine' }}
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Internal Repair Resolution Modal (US7.4) -->
-  @if (showInternalRepairModal && internalRepairRma) {
-    <div class="modal-overlay" (click)="closeInternalRepairModal()">
-      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="internal-repair-title">
-        <div class="modal-header">
-          <h3 id="internal-repair-title">Resolve RMA via Internal Repair</h3>
-          <button type="button" class="btn-close" (click)="closeInternalRepairModal()" aria-label="Close dialog">&times;</button>
+  <div class="modal-overlay" *ngIf="showInternalRepairModal && internalRepairRma" (click)="closeInternalRepairModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="internal-repair-title">
+      <div class="modal-header">
+        <h3 id="internal-repair-title">Resolve RMA via Internal Repair</h3>
+        <button type="button" class="btn-close" (click)="closeInternalRepairModal()" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="dialog-description">
+          Provide notes detailing the internal repair or servicing. The serialized tool will be returned to service and restored to available stock.
+        </p>
+        <div class="loan-summary">
+          <p><strong>RMA ID:</strong> {{ internalRepairRma.rmaId }}</p>
+          <p><strong>Serial Number:</strong> <span class="sku-cell">{{ internalRepairRma.serialNumber }}</span></p>
+          <p><strong>Defect:</strong> {{ internalRepairRma.faultDescription }}</p>
         </div>
-        <div class="modal-body">
-          <p class="dialog-description">
-            Provide notes detailing the internal repair or servicing. The serialized tool will be returned to service and restored to available stock.
-          </p>
-          <div class="loan-summary">
-            <p><strong>RMA ID:</strong> {{ internalRepairRma.rmaId }}</p>
-            <p><strong>Serial Number:</strong> <span class="sku-cell">{{ internalRepairRma.serialNumber }}</span></p>
-            <p><strong>Defect:</strong> {{ internalRepairRma.faultDescription }}</p>
-          </div>
-          <div class="form-group">
-            <label for="internal-repair-note">Resolution / Repair Note <span class="required">*</span></label>
-            <textarea
-              id="internal-repair-note"
-              class="form-input form-textarea"
-              [(ngModel)]="internalRepairNote"
-              rows="3"
-              placeholder="Describe the repair performed and confirm tool is safe to return to service..."
-            ></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeInternalRepairModal()">Cancel</button>
-          <button
-            type="button"
-            class="btn-primary im-btn im-btn--primary"
-            [disabled]="!internalRepairNote.trim() || submitting"
-            (click)="submitInternalRepair()"
-            >
-            {{ submitting ? 'Resolving...' : 'Confirm Return to Service' }}
-          </button>
+        <div class="form-group">
+          <label for="internal-repair-note">Resolution / Repair Note <span class="required">*</span></label>
+          <textarea
+            id="internal-repair-note"
+            class="form-input form-textarea"
+            [(ngModel)]="internalRepairNote"
+            rows="3"
+            placeholder="Describe the repair performed and confirm tool is safe to return to service..."
+          ></textarea>
         </div>
       </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeInternalRepairModal()">Cancel</button>
+        <button
+          type="button"
+          class="btn-primary im-btn im-btn--primary"
+          [disabled]="!internalRepairNote.trim() || submitting"
+          (click)="submitInternalRepair()"
+        >
+          {{ submitting ? 'Resolving...' : 'Confirm Return to Service' }}
+        </button>
+      </div>
     </div>
-  }
+  </div>
 
   <!-- Supplier Replacement Receipt Modal (US7.3) -->
-  @if (showReplacementModal && replacementRma) {
-    <div class="modal-overlay" (click)="closeReplacementModal()">
-      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="replacement-modal-title">
-        <div class="modal-header">
-          <h3 id="replacement-modal-title">Receive Supplier Replacement</h3>
-          <button type="button" class="btn-close" (click)="closeReplacementModal()" aria-label="Close dialog">&times;</button>
+  <div class="modal-overlay" *ngIf="showReplacementModal && replacementRma" (click)="closeReplacementModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="replacement-modal-title">
+      <div class="modal-header">
+        <h3 id="replacement-modal-title">Receive Supplier Replacement</h3>
+        <button type="button" class="btn-close" (click)="closeReplacementModal()" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="dialog-description">
+          Record the new serial number provided by the supplier. The original damaged unit will be retired from active stock with preserved audit lineage, and the replacement will become immediately available.
+        </p>
+        <div class="loan-summary">
+          <p><strong>RMA ID:</strong> {{ replacementRma.rmaId }}</p>
+          <p><strong>Original Serial:</strong> <span class="sku-cell">{{ replacementRma.serialNumber }}</span></p>
         </div>
-        <div class="modal-body">
-          <p class="dialog-description">
-            Record the new serial number provided by the supplier. The original damaged unit will be retired from active stock with preserved audit lineage, and the replacement will become immediately available.
-          </p>
-          <div class="loan-summary">
-            <p><strong>RMA ID:</strong> {{ replacementRma.rmaId }}</p>
-            <p><strong>Original Serial:</strong> <span class="sku-cell">{{ replacementRma.serialNumber }}</span></p>
-          </div>
-          <div class="form-group">
-            <label for="replacement-serial">New Replacement Serial Number <span class="required">*</span></label>
-            <input
-              id="replacement-serial"
-              type="text"
-              class="form-input"
-              [(ngModel)]="replacementSerialNumber"
-              placeholder="e.g., CAR-IND-2026-REPL-01"
-              />
-          </div>
-          <div class="form-group">
-            <label for="replacement-notes">Receipt Notes / Delivery Reference</label>
-            <textarea
-              id="replacement-notes"
-              class="form-input form-textarea"
-              [(ngModel)]="replacementNotes"
-              rows="2"
-              placeholder="Delivery note number or supplier invoice reference..."
-            ></textarea>
-          </div>
+        <div class="form-group">
+          <label for="replacement-serial">New Replacement Serial Number <span class="required">*</span></label>
+          <input
+            id="replacement-serial"
+            type="text"
+            class="form-input"
+            [(ngModel)]="replacementSerialNumber"
+            placeholder="e.g., CAR-IND-2026-REPL-01"
+          />
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeReplacementModal()">Cancel</button>
-          <button
-            type="button"
-            class="btn-primary im-btn im-btn--primary"
-            [disabled]="!replacementSerialNumber.trim() || submitting"
-            (click)="submitReplacementReceipt()"
-            >
-            {{ submitting ? 'Receiving...' : 'Register Replacement' }}
-          </button>
+        <div class="form-group">
+          <label for="replacement-notes">Receipt Notes / Delivery Reference</label>
+          <textarea
+            id="replacement-notes"
+            class="form-input form-textarea"
+            [(ngModel)]="replacementNotes"
+            rows="2"
+            placeholder="Delivery note number or supplier invoice reference..."
+          ></textarea>
         </div>
       </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeReplacementModal()">Cancel</button>
+        <button
+          type="button"
+          class="btn-primary im-btn im-btn--primary"
+          [disabled]="!replacementSerialNumber.trim() || submitting"
+          (click)="submitReplacementReceipt()"
+        >
+          {{ submitting ? 'Receiving...' : 'Register Replacement' }}
+        </button>
+      </div>
     </div>
-  }
+  </div>
 </div>
