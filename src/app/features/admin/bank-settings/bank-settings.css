@@ -44,8 +44,8 @@
 .title-icon {
   width: 44px;
   height: 44px;
-  background: #f0f9ff;
-  color: #007bff;
+  background: var(--primary-lighter, #e8fdf0);
+  color: var(--primary-main, #00843d);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -88,9 +88,9 @@
 
 .form-group input:focus {
   outline: none;
-  border-color: #007bff;
+  border-color: var(--primary-main, #00843d);
   background: white;
-  box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.1);
+  box-shadow: 0 0 0 4px rgba(0, 132, 61, 0.12);
 }
 
 .disabled-input {
@@ -106,26 +106,26 @@
 }
 
 .save-btn {
-  background: #007bff;
+  background: var(--primary-main, #00843d);
   color: white;
   border: none;
   padding: 16px 32px;
-  border-radius: 12px;
+  border-radius: 10px;
   font-weight: 700;
   font-size: 1rem;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 180px;
-  box-shadow: 0 4px 14px rgba(0, 123, 255, 0.3);
+  box-shadow: 0 4px 14px rgba(0, 132, 61, 0.25);
 }
 
 .save-btn:hover:not(:disabled) {
-  background: #0056b3;
+  background: var(--primary-hover, #006b32);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 123, 255, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 132, 61, 0.35);
 }
 
 .save-btn:active:not(:disabled) {

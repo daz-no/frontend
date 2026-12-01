@@ -1,7 +1,7 @@
 :host {
   display: block;
   font-family: 'Inter', sans-serif;
-  background: #f5f7fa;
+  background: #f3f4f2;
   min-height: 100vh;
 }
 :host ::ng-deep app-header .dashboard-header {
@@ -19,9 +19,9 @@
   box-sizing: border-box;
 }
 .report-title {
-  font-size: 25px;
+  font-size: 26px;
   font-weight: 700;
-  color: #1e2a4a;
+  color: #1b2f27;
   margin-bottom: 15px;
 }
 
@@ -50,7 +50,7 @@
 .section-title {
   font-size: 17px;
   font-weight: 700;
-  color: #1e2a4a;
+  color: #1b2f27;
   margin-bottom: 20px;
 }
 
@@ -63,7 +63,7 @@
 .sub-heading {
   font-size: 15px;
   font-weight: 700;
-  color: #1e2a4a;
+  color: #1b2f27;
   text-align: center;
   margin: 16px 0 12px;
 }
@@ -158,13 +158,13 @@
 }
 
 .radio-option.selected {
-  background: #eff6ff;
-  border-color: #3b82f6;
-  color: #1d4ed8;
+  background: #e8fdf0;
+  border-color: #00843d;
+  color: #006b32;
 }
 
 .radio-option input {
-  accent-color: #3b82f6;
+  accent-color: #00843d;
 }
 
 /* TOGGLE */
@@ -220,7 +220,7 @@
 
 .slider {
   width: 100%;
-  accent-color: #3b82f6;
+  accent-color: #00843d;
   cursor: pointer;
 }
 
@@ -328,8 +328,8 @@
 }
 
 .checkbox-option.checked {
-  background: #eff6ff;
-  border-color: #3b82f6;
+  background: #e8fdf0;
+  border-color: #00843d;
 }
 
 .checkbox-box {
@@ -343,8 +343,8 @@
 }
 
 .checkbox-box.checked {
-  background: #3b82f6;
-  border-color: #3b82f6;
+  background: #00843d;
+  border-color: #00843d;
 }
 
 /* PHOTOS */
@@ -369,7 +369,7 @@
 }
 
 .add-photo-btn:hover {
-  background: #bae6fd;
+  background: #d1fadf;
 }
 
 .photos-grid {
@@ -427,7 +427,7 @@
 }
 
 .record-btn {
-  background: #2563eb;
+  background: #00843d;
   color: white;
   border: none;
   padding: 14px 60px;
@@ -439,7 +439,7 @@
 }
 
 .record-btn:hover {
-  background: #1d4ed8;
+  background: #006b32;
 }
 
 /* PAGINATION */
@@ -482,9 +482,9 @@
 }
 
 .page-num.active {
-  color: #2563eb;
+  color: #00843d;
   font-weight: 700;
-  border-bottom: 2px solid #2563eb;
+  border-bottom: 2px solid #00843d;
 }
 
 /* READ ONLY FIELDS */
@@ -529,7 +529,7 @@
 
 .btn-confirm-photo {
   padding: 8px 18px;
-  background: #2563eb;
+  background: #00843d;
   color: white;
   border: none;
   border-radius: 8px;
@@ -539,7 +539,7 @@
 }
 
 .btn-confirm-photo:hover {
-  background: #1d4ed8;
+  background: #006b32;
 }
 
 /* UPLOADED PHOTOS */
@@ -613,8 +613,8 @@
   align-items: center;
   gap: 8px;
   padding: 12px 24px;
-  background: #e0f2fe;
-  color: #0369a1;
+  background: #e8fdf0;
+  color: #00843d;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
@@ -691,7 +691,7 @@
 }
 
 .add-photo-btn:hover {
-  background: #bae6fd;
+  background: #d1fadf;
 }
 
 /* RESPONSIVE */
