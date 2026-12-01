@@ -171,7 +171,7 @@ import { PortalIconsModule } from '../../../../shared/components/portal-icons/po
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .csa-header {
-      height: 64px;
+      height: 70px;
       background: #fff;
       border-bottom: 1px solid rgba(0, 0, 0, 0.07);
       display: flex;

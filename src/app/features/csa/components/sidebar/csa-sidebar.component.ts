@@ -94,7 +94,7 @@ import { AuthService } from '../../../../core/services/auth.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .sidebar {
-      width: 230px;
+      width: 210px;
       height: 100vh;
       background: #fff;
       border-right: 1px solid rgba(0, 0, 0, 0.07);
@@ -105,7 +105,7 @@ import { AuthService } from '../../../../core/services/auth.service';
     }
 
     .sidebar-brand-wrapper {
-      padding: 0 20px 24px;
+      padding: 0 18px 24px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -161,12 +161,12 @@ import { AuthService } from '../../../../core/services/auth.service';
     .nav-menu li {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
+      gap: 10px;
+      padding: 10px 12px;
       border-radius: 10px;
       cursor: pointer;
       color: #566463;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
       text-decoration: none;
       transition: background 0.13s, color 0.13s;
