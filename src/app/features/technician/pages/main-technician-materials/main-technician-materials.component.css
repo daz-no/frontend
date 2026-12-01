@@ -400,14 +400,14 @@
     }
 
     .page-header h1 {
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 700;
-      color: #1a1a1b;
+      color: #1b2f27;
       margin: 0;
     }
 
     .new-request-btn {
-      background-color: #16a34a;
+      background-color: var(--primary-main, #00843d);
       color: white;
       border: none;
       padding: 10px 20px;
