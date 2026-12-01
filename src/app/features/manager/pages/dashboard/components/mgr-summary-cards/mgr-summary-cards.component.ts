@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { PortalIconsModule } from '../../../../../../shared/components/portal-icons/portal-icons.module';
@@ -9,6 +9,7 @@ import { ManagerDashboardData } from '../../../../services/manager-dashboard.ser
   standalone: true,
   imports: [CommonModule, RouterModule, PortalIconsModule],
   templateUrl: './mgr-summary-cards.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mgr-summary-cards.component.css',
 })
 export class MgrSummaryCardsComponent {

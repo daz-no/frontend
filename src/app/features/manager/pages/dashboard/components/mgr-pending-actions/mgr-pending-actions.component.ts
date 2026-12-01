@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { PortalIconsModule } from '../../../../../../shared/components/portal-icons/portal-icons.module';
@@ -9,6 +9,7 @@ import { ManagerDashboardData, PendingAction } from '../../../../services/manage
   standalone: true,
   imports: [CommonModule, RouterModule, PortalIconsModule],
   templateUrl: './mgr-pending-actions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './mgr-pending-actions.component.css',
 })
 export class MgrPendingActionsComponent {
