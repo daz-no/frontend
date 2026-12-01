@@ -5,7 +5,7 @@
       <h1 id="dispatch-heading">Dispatch &amp; logistics</h1>
       <p class="page-description">Prepare every order for its next step.</p>
     </div>
-    <button hlmBtn variant="outline" type="button" [disabled]="loading || saving" (click)="fetchOrders()">
+    <button hlmBtn variant="outline" type="button" [disabled]="loading || saving" (click)="fetchOrders({ force: true })">
       <lucide-angular name="refresh-cw" [size]="16" /> Refresh
     </button>
   </header>
@@ -97,6 +97,14 @@
       <button hlmBtn variant="ghost" size="icon" type="button" aria-label="Close dispatch dialog" [disabled]="saving" (click)="closeModals()"><lucide-angular name="x" [size]="18" /></button>
     </header>
     <div class="dialog-body">
+      @if (hasDeliveryAddress(selectedOrder)) {
+        <div class="delivery-details">
+          <div><label>Delivery destination</label><p>{{ formatDeliveryAddress(selectedOrder?.deliveryDetails) || 'Not provided' }}</p></div>
+          @if (selectedOrder?.deliveryDetails?.phone || selectedOrder?.deliveryDetails?.email) {
+            <div><label>Recipient contact</label><p>{{ selectedOrder?.deliveryDetails?.phone || selectedOrder?.deliveryDetails?.email }}</p></div>
+          }
+        </div>
+      }
       @if (selectedOrder?.courier || selectedOrder?.trackId || isEditMode) {
         <div class="delivery-details">
           <div><label for="dispatch-edit-courier">Courier</label>
@@ -142,10 +150,14 @@
         @if (canUndo(selectedOrder)) { <button hlmBtn variant="outline" type="button" [disabled]="saving" (click)="undoAction()">Undo transition</button> }
         @if (activeTab === 'to-pack') { <button hlmBtn type="button" [disabled]="saving" (click)="saveStatus()">{{ saving ? 'Saving…' : 'Save packing status' }}</button> }
         @if (activeTab === 'ready') {
+          <button hlmBtn variant="outline" type="button" [disabled]="saving" (click)="printGatePass(selectedOrder)">Print gate pass</button>
           <button hlmBtn variant="outline" type="button" [disabled]="saving" (click)="enableEditMode()">Edit delivery</button>
           <button hlmBtn type="button" [disabled]="saving" (click)="markHandedOver()">Mark handed over</button>
         }
-        @if (activeTab === 'in-transit') { <button hlmBtn type="button" [disabled]="saving" (click)="markComplete()">Mark complete</button> }
+        @if (activeTab === 'in-transit') {
+          <button hlmBtn variant="outline" type="button" [disabled]="saving" (click)="printGatePass(selectedOrder)">Print gate pass</button>
+          <button hlmBtn type="button" [disabled]="saving" (click)="markComplete()">Mark complete</button>
+        }
       }
     </footer>
   </hlm-dialog-content>

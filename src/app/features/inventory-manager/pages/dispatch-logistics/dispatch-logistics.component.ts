@@ -1,5 +1,5 @@
-import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
-
+import { Component, DestroyRef, HostListener, OnInit, Optional, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -7,6 +7,9 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { ApiService } from '../../../../core/services/api.service';
+import { TtlCacheService } from '../../../../core/services/ttl-cache.service';
+import { ConfirmService } from '../../../../services/confirm.service';
+import { PortalIconsModule } from '../../../../shared/components/portal-icons/portal-icons.module';
 
 interface DispatchItem {
   name: string;
@@ -15,10 +18,19 @@ interface DispatchItem {
   sku: string;
 }
 
+interface DispatchDeliveryDetails {
+  address?: string;
+  city?: string;
+  postalCode?: string;
+  phone?: string;
+  email?: string;
+}
+
 interface DispatchOrder {
   id: string;
   orderId?: string; // from backend
   customer: string;
+  deliveryDetails?: DispatchDeliveryDetails;
   status: 'to-pack' | 'ready' | 'in-transit' | 'completed';
   statusVersion: number;
   type: string;
@@ -30,8 +42,6 @@ interface DispatchOrder {
   completedAt?: string;
   lastMovedAt?: string;
 }
-
-import { PortalIconsModule } from '../../../../shared/components/portal-icons/portal-icons.module';
 
 @Component({
   selector: 'app-dispatch-logistics',
@@ -84,38 +94,51 @@ export class DispatchLogisticsDashboardComponent implements OnInit {
   ordersInTransit: DispatchOrder[] = [];
   ordersCompleted: DispatchOrder[] = [];
 
-  constructor(private apiService: ApiService) {}
+  constructor(
+    private apiService: ApiService,
+    @Optional() private confirmService?: ConfirmService,
+    @Optional() private ttlCache?: TtlCacheService,
+    @Optional() private destroyRef?: DestroyRef,
+  ) {}
 
   ngOnInit() {
     this.fetchOrders();
   }
 
-  fetchOrders() {
-    this.loading = true;
+  fetchOrders(options: { force?: boolean } = {}) {
+    if (!this.ordersToPack.length && !this.ordersReady.length && !this.ordersInTransit.length && !this.ordersCompleted.length) {
+      this.loading = true;
+    }
     this.loadError = '';
-    this.apiService.get<any[]>('/inventory/orders').subscribe({
+    const fetch = () => this.apiService.get<any[]>('/inventory/orders');
+    const request$ = this.ttlCache
+      ? (options.force ? this.ttlCache.force('inventory:orders', 30_000, fetch) : this.ttlCache.observe('inventory:orders', 30_000, fetch))
+      : fetch();
+    const sub$ = this.destroyRef ? request$.pipe(takeUntilDestroyed(this.destroyRef)) : request$;
+    sub$.subscribe({
       next: (data: any[]) => {
-      // Map backend model to frontend model
-      const orders: DispatchOrder[] = data.map((o: any) => ({
-        id: o.orderId,
-        customer: o.customer,
-        status: o.status,
-        statusVersion: o.statusVersion ?? 0,
-        type: o.type,
-        items: o.items,
-        time: o.date,
-        courier: o.courier,
-        trackId: o.trackId,
-        completedAt: o.completedAt,
-        lastMovedAt: o.lastMovedAt,
-      }));
+        // Map backend model to frontend model
+        const orders: DispatchOrder[] = data.map((o: any) => ({
+          id: o.orderId,
+          customer: o.customer,
+          deliveryDetails: o.deliveryDetails,
+          status: o.status,
+          statusVersion: o.statusVersion ?? 0,
+          type: o.type,
+          items: o.items,
+          time: o.date,
+          courier: o.courier,
+          trackId: o.trackId,
+          completedAt: o.completedAt,
+          lastMovedAt: o.lastMovedAt,
+        }));
 
-      this.ordersToPack = orders.filter((o: DispatchOrder) => o.status === 'to-pack');
-      this.ordersReady = orders.filter((o: DispatchOrder) => o.status === 'ready');
-      this.ordersInTransit = orders.filter((o: DispatchOrder) => o.status === 'in-transit');
-      this.ordersCompleted = orders.filter((o: DispatchOrder) => o.status === 'completed');
+        this.ordersToPack = orders.filter((o: DispatchOrder) => o.status === 'to-pack');
+        this.ordersReady = orders.filter((o: DispatchOrder) => o.status === 'ready');
+        this.ordersInTransit = orders.filter((o: DispatchOrder) => o.status === 'in-transit');
+        this.ordersCompleted = orders.filter((o: DispatchOrder) => o.status === 'completed');
 
-      this.selectFirstOrder();
+        this.selectFirstOrder();
         this.loading = false;
       },
       error: () => {
@@ -397,6 +420,7 @@ export class DispatchLogisticsDashboardComponent implements OnInit {
         order.lastMovedAt = updated.lastMovedAt ?? order.lastMovedAt;
         order.completedAt = updated.completedAt ?? order.completedAt;
         this.saving = false;
+        this.ttlCache?.invalidate('inventory:');
         onSuccess();
       },
       error: (error) => {
@@ -404,5 +428,69 @@ export class DispatchLogisticsDashboardComponent implements OnInit {
         this.mutationError = error.error?.message || 'The dispatch change could not be saved.';
       },
     });
+  }
+
+  hasDeliveryAddress(order: DispatchOrder | undefined | null): boolean {
+    const d = order?.deliveryDetails;
+    return !!(d && (d.address || d.city || d.postalCode || d.phone || d.email));
+  }
+
+  formatDeliveryAddress(d: DispatchDeliveryDetails | undefined): string {
+    if (!d) return '';
+    return [d.address, d.city, d.postalCode].filter(Boolean).join(', ');
+  }
+
+  printGatePass(order: DispatchOrder | undefined | null): void {
+    if (!order) return;
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
+    if (!printWindow) return;
+    const itemRows = (order.items || [])
+      .map((item) => `<tr><td>${this.escapeHtml(item.name)}</td><td>${this.escapeHtml(item.sku)}</td><td class="num">${item.qty}</td></tr>`)
+      .join('');
+    printWindow.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Gate Pass - ${this.escapeHtml(order.id)}</title>
+          <style>
+            body { font-family: system-ui, sans-serif; padding: 32px; color: #111; }
+            h1 { margin: 0 0 4px; font-size: 22px; }
+            .subtitle { color: #555; margin-bottom: 24px; }
+            .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-bottom: 24px; font-size: 14px; }
+            table { width: 100%; border-collapse: collapse; font-size: 14px; }
+            th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
+            th { background: #f2f2f2; }
+            td.num, th.num { text-align: right; }
+            .sign { margin-top: 56px; display: flex; justify-content: space-between; font-size: 13px; }
+            .sign div { width: 45%; border-top: 1px solid #333; padding-top: 4px; }
+          </style>
+        </head>
+        <body>
+          <h1>Gate Pass</h1>
+          <div class="subtitle">Airlux Inventory &amp; Logistics</div>
+          <div class="meta">
+            <div><strong>Order ID:</strong> ${this.escapeHtml(order.id)}</div>
+            <div><strong>Customer:</strong> ${this.escapeHtml(order.customer)}</div>
+            <div><strong>Courier:</strong> ${this.escapeHtml(order.courier || 'N/A')}</div>
+            <div><strong>Tracking / Ref ID:</strong> ${this.escapeHtml(order.trackId || 'N/A')}</div>
+            <div><strong>Date Printed:</strong> ${this.escapeHtml(new Date().toLocaleString())}</div>
+          </div>
+          <table>
+            <thead><tr><th>Item Name</th><th>SKU</th><th class="num">Qty</th></tr></thead>
+            <tbody>${itemRows}</tbody>
+          </table>
+          <div class="sign"><div>Dispatched By</div><div>Security / Gate Signature</div></div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  }
+
+  private escapeHtml(value: string | undefined | null): string {
+    const div = document.createElement('div');
+    div.textContent = value ?? '';
+    return div.innerHTML;
   }
 }
