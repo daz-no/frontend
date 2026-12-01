@@ -4,7 +4,7 @@
       <h1>Inventory</h1>
       <p>Equipment, parts, materials, consumables and tools</p>
     </div>
-    <div class="header-actions">
+    <div class="header-actions" *ngIf="!readOnly">
       <button class="btn-primary im-btn im-btn--primary" [routerLink]="['/inventory-manager/procurement']">
         <lucide-angular name="clipboard-check" [size]="16" class="inline-icon"></lucide-angular>
         Procurement
@@ -25,16 +25,14 @@
           [(ngModel)]="searchQuery"
           (input)="onSearchInput(searchQuery)"
           placeholder="Search name, SKU, model, OEM part or asset tag..."
-          >
+        >
       </label>
 
       <label class="filter-field">
         <span>Product class</span>
         <select [(ngModel)]="selectedItemClass" (change)="onItemClassChange()">
           <option>All Product Classes</option>
-          @for (itemClass of itemClassOptions; track itemClass) {
-            <option [value]="itemClass">{{ itemClass }}</option>
-          }
+          <option *ngFor="let itemClass of itemClassOptions" [value]="itemClass">{{ itemClass }}</option>
         </select>
       </label>
 
@@ -42,11 +40,9 @@
         <span>Subcategory</span>
         <select [(ngModel)]="selectedSubcategory" (change)="applyFilters()">
           <option>All Subcategories</option>
-          @for (subcategory of subcategoryOptions; track subcategory) {
-            <option [value]="subcategory">
-              {{ subcategory }}
-            </option>
-          }
+          <option *ngFor="let subcategory of subcategoryOptions" [value]="subcategory">
+            {{ subcategory }}
+          </option>
         </select>
       </label>
 
@@ -65,9 +61,7 @@
         <span>Warehouse</span>
         <select [(ngModel)]="selectedLocation" (change)="applyFilters()">
           <option>All Locations</option>
-          @for (location of locationOptions; track location) {
-            <option [value]="location">{{ location }}</option>
-          }
+          <option *ngFor="let location of locationOptions" [value]="location">{{ warehouseLabel(location) }}</option>
         </select>
       </label>
     </div>
@@ -80,12 +74,10 @@
         (click)="showAdvancedFilters = !showAdvancedFilters"
         aria-controls="inventory-advanced-filters"
         [attr.aria-expanded]="showAdvancedFilters"
-        >
+      >
         <lucide-angular name="sliders-horizontal" [size]="16"></lucide-angular>
         Advanced
-        @if (hasAdvancedFilters) {
-          <span class="active-dot"></span>
-        }
+        <span class="active-dot" *ngIf="hasAdvancedFilters"></span>
       </button>
 
       <label class="sort-field">
@@ -106,317 +98,355 @@
       <button class="btn-link im-btn im-btn--ghost im-btn--compact" type="button" (click)="clearFilters()">Clear filters</button>
     </div>
 
-    @if (showAdvancedFilters) {
-      <div id="inventory-advanced-filters" class="advanced-filters">
-        <label class="filter-field">
-          <span>Brand</span>
-          <select [(ngModel)]="selectedBrand" (change)="applyFilters()">
-            <option>All Brands</option>
-            @for (brand of brandOptions; track brand) {
-              <option [value]="brand">{{ brand }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Compatible system</span>
-          <select [(ngModel)]="selectedSystemType" (change)="applyFilters()">
-            <option>All Systems</option>
-            @for (systemType of systemTypeOptions; track systemType) {
-              <option [value]="systemType">{{ systemType }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Refrigerant</span>
-          <select [(ngModel)]="selectedRefrigerant" (change)="applyFilters()">
-            <option>All Refrigerants</option>
-            @for (refrigerant of refrigerantOptions; track refrigerant) {
-              <option [value]="refrigerant">{{ refrigerant }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Voltage</span>
-          <select [(ngModel)]="selectedVoltage" (change)="applyFilters()">
-            <option>All Voltages</option>
-            @for (voltage of voltageOptions; track voltage) {
-              <option [value]="voltage">{{ voltage }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Phase</span>
-          <select [(ngModel)]="selectedPhase" (change)="applyFilters()">
-            <option>All Phases</option>
-            @for (phase of phaseOptions; track phase) {
-              <option [value]="phase">{{ phase }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Tracking</span>
-          <select [(ngModel)]="selectedSerialization" (change)="applyFilters()">
-            <option>All Tracking</option>
-            <option>Serialized</option>
-            <option>Non-serialized</option>
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Item form</span>
-          <select [(ngModel)]="selectedType" (change)="applyFilters()">
-            <option>All Item Forms</option>
-            <option>Single</option>
-            <option>Kit</option>
-            <option>Bundle</option>
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Supplier</span>
-          <select [(ngModel)]="selectedSupplier" (change)="applyFilters()">
-            <option>All Suppliers</option>
-            @for (supplier of supplierOptions; track supplier) {
-              <option [value]="supplier">{{ supplier }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Unit</span>
-          <select [(ngModel)]="selectedUnit" (change)="applyFilters()">
-            <option>All Units</option>
-            @for (unit of unitOptions; track unit) {
-              <option [value]="unit">{{ unit }}</option>
-            }
-          </select>
-        </label>
-        <label class="filter-field">
-          <span>Minimum BTU/h</span>
-          <input type="number" min="0" [(ngModel)]="capacityMin" (input)="applyFilters()" placeholder="Any">
-        </label>
-        <label class="filter-field">
-          <span>Maximum BTU/h</span>
-          <input type="number" min="0" [(ngModel)]="capacityMax" (input)="applyFilters()" placeholder="Any">
-        </label>
-        <label class="filter-field">
-          <span>Updated from</span>
-          <input type="date" [(ngModel)]="updatedFrom" (change)="applyFilters()">
-        </label>
-        <label class="filter-field">
-          <span>Updated to</span>
-          <input type="date" [(ngModel)]="updatedTo" (change)="applyFilters()">
-        </label>
-      </div>
-    }
+    <div id="inventory-advanced-filters" class="advanced-filters" *ngIf="showAdvancedFilters">
+      <label class="filter-field">
+        <span>Brand</span>
+        <select [(ngModel)]="selectedBrand" (change)="applyFilters()">
+          <option>All Brands</option>
+          <option *ngFor="let brand of brandOptions" [value]="brand">{{ brand }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Compatible system</span>
+        <select [(ngModel)]="selectedSystemType" (change)="applyFilters()">
+          <option>All Systems</option>
+          <option *ngFor="let systemType of systemTypeOptions" [value]="systemType">{{ systemType }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Refrigerant</span>
+        <select [(ngModel)]="selectedRefrigerant" (change)="applyFilters()">
+          <option>All Refrigerants</option>
+          <option *ngFor="let refrigerant of refrigerantOptions" [value]="refrigerant">{{ refrigerant }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Voltage</span>
+        <select [(ngModel)]="selectedVoltage" (change)="applyFilters()">
+          <option>All Voltages</option>
+          <option *ngFor="let voltage of voltageOptions" [value]="voltage">{{ voltage }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Phase</span>
+        <select [(ngModel)]="selectedPhase" (change)="applyFilters()">
+          <option>All Phases</option>
+          <option *ngFor="let phase of phaseOptions" [value]="phase">{{ phase }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Tracking</span>
+        <select [(ngModel)]="selectedSerialization" (change)="applyFilters()">
+          <option>All Tracking</option>
+          <option>Serialized</option>
+          <option>Non-serialized</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Item form</span>
+        <select [(ngModel)]="selectedType" (change)="applyFilters()">
+          <option>All Item Forms</option>
+          <option>Single</option>
+          <option>Kit</option>
+          <option>Bundle</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Supplier</span>
+        <select [(ngModel)]="selectedSupplier" (change)="applyFilters()">
+          <option>All Suppliers</option>
+          <option *ngFor="let supplier of supplierOptions" [value]="supplier">{{ supplier }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Unit</span>
+        <select [(ngModel)]="selectedUnit" (change)="applyFilters()">
+          <option>All Units</option>
+          <option *ngFor="let unit of unitOptions" [value]="unit">{{ unit }}</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Minimum BTU/h</span>
+        <input type="number" min="0" [(ngModel)]="capacityMin" (input)="applyFilters()" placeholder="Any">
+      </label>
+
+      <label class="filter-field">
+        <span>Maximum BTU/h</span>
+        <input type="number" min="0" [(ngModel)]="capacityMax" (input)="applyFilters()" placeholder="Any">
+      </label>
+
+      <label class="filter-field">
+        <span>Updated from</span>
+        <input type="date" [(ngModel)]="updatedFrom" (change)="applyFilters()">
+      </label>
+
+      <label class="filter-field">
+        <span>Updated to</span>
+        <input type="date" [(ngModel)]="updatedTo" (change)="applyFilters()">
+      </label>
+    </div>
   </div>
 
-  @if (!loading && !error) {
-    <div class="result-summary">
-      <span>{{ totalItems }} {{ totalItems === 1 ? 'item' : 'items' }}</span>
-      @if (hasAdvancedFilters) {
-        <span>Advanced filters active</span>
-      }
-    </div>
-  }
+  <div class="result-summary" *ngIf="!loading && !error">
+    <span>{{ totalItems }} {{ totalItems === 1 ? 'item' : 'items' }}</span>
+    <span *ngIf="hasAdvancedFilters">Advanced filters active</span>
+  </div>
 
-  @if (loading) {
-    <div class="state-card">Loading inventory…</div>
-  }
-  @if (error) {
-    <div class="state-card error-state" role="alert">{{ error }} <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadInventory()">Retry</button></div>
-  }
+  <div class="state-card" *ngIf="loading">Loading inventory…</div>
+  <div class="state-card error-state" *ngIf="error" role="alert">{{ error }} <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadInventory({ force: true })">Retry</button></div>
 
-  @if (!loading && !error) {
-    <div class="table-container alx-table-container" role="region" aria-label="Inventory items" tabindex="0">
-      <table class="alx-table alx-table--wide">
-        <thead>
-          <tr>
-            <th>SKU / Asset Tag</th>
-            <th>Product</th>
-            <th>Class</th>
-            <th>Brand</th>
-            <th>Available</th>
-            <th>Reserved</th>
-            <th>Stock Status</th>
-            <th>Location</th>
-            <th class="actions-cell">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of inventoryItems; track trackByItem($index, item)) {
-            <tr
-              (click)="selectRow(item)"
-              (keydown.enter)="$event.target === $event.currentTarget && selectRow(item)"
-              (keydown.space)="$event.target === $event.currentTarget && selectRow(item); $event.preventDefault()"
-              class="clickable-row"
-              tabindex="0"
-              role="button"
-              [attr.aria-selected]="isRowSelected(item)"
-              [class.selected-row]="isRowSelected(item)"
+  <div class="table-container alx-table-container" *ngIf="!loading && !error" role="region" aria-label="Inventory items" tabindex="0">
+    <table class="alx-table alx-table--wide">
+      <thead>
+        <tr>
+          <th>SKU / Asset Tag</th>
+          <th>Product</th>
+          <th>Class</th>
+          <th>Brand</th>
+          <th>Available</th>
+          <th>Reserved</th>
+          <th>Stock Status</th>
+          <th>Warehouse</th>
+          <th class="actions-cell">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let item of inventoryItems; trackBy: trackByItem"
+          (click)="selectRow(item)"
+          (keydown.enter)="$event.target === $event.currentTarget && selectRow(item)"
+          (keydown.space)="$event.target === $event.currentTarget && selectRow(item); $event.preventDefault()"
+          class="clickable-row"
+          tabindex="0"
+          role="button"
+          [attr.aria-selected]="isRowSelected(item)"
+          [class.selected-row]="isRowSelected(item)"
+        >
+          <td class="sku-cell">{{ item.sku }}</td>
+          <td (click)="openDetailModal(item); $event.stopPropagation()">
+            <span class="product-name">{{ item.name }}</span>
+          </td>
+          <td>
+            <strong>{{ item.itemClass || 'Unclassified' }}</strong>
+          </td>
+          <td>{{ item.brand || '—' }}</td>
+          <td class="num-cell">{{ item.available }} {{ item.unit }}</td>
+          <td class="num-cell">{{ item.reserved }} {{ item.unit }}</td>
+          <td>
+            <span class="stock-pill alx-table-status" [ngClass]="getStockStatus(item)">
+              {{ getStockStatusLabel(item) }}
+            </span>
+          </td>
+          <td>{{ getStorageAddress(item) }}</td>
+          <td class="actions-cell">
+            <div class="im-action-group" *ngIf="isRowSelected(item)">
+              <button
+                type="button"
+                class="btn-small im-btn im-btn--secondary im-btn--compact"
+                (click)="openDetailModal(item); $event.stopPropagation()"
               >
-              <td class="sku-cell">{{ item.sku }}</td>
-              <td (click)="openDetailModal(item); $event.stopPropagation()">
-                <span class="product-name">{{ item.name }}</span>
-                @if (item.manufacturerPartNumber) {
-                  <small>{{ item.manufacturerPartNumber }}</small>
-                }
-              </td>
-              <td>
-                <strong>{{ item.itemClass || 'Unclassified' }}</strong>
-                <small>{{ item.subcategory || 'Unclassified' }}</small>
-              </td>
-              <td>{{ item.brand || '—' }}</td>
-              <td class="num-cell">{{ item.available }} {{ item.unit }}</td>
-              <td class="num-cell">{{ item.reserved }} {{ item.unit }}</td>
-              <td>
-                <span class="stock-pill alx-table-status" [ngClass]="getStockStatus(item)">
-                  {{ getStockStatusLabel(item) }}
-                </span>
-              </td>
-              <td>{{ getDisplayLocation(item) }}</td>
-              <td class="actions-cell">
-                @if (isRowSelected(item)) {
-                  <button
-                    class="btn-small im-btn im-btn--secondary im-btn--compact"
-                    (click)="openDetailModal(item); $event.stopPropagation()"
-                    >
-                    View
-                  </button>
-                }
-              </td>
-            </tr>
-          }
-          @if (inventoryItems.length === 0) {
-            <tr>
-              <td colspan="9" class="empty-row">No inventory items match the selected filters.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      @if (totalItems > 0) {
-        <div class="pagination alx-pagination">
-          <span class="pagination-info">
-            Showing {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} of {{ totalItems }} items
-          </span>
-          <div class="pagination-controls">
-            <button class="btn-page im-btn im-btn--secondary im-btn--compact" (click)="prevPage()" [disabled]="currentPage === 1">Previous</button>
-            @if (totalPages > 0) {
-              @for (page of getPageNumbers(); track page) {
-                <button
-                  class="btn-page im-btn im-btn--secondary im-btn--compact"
-                  [class.active]="page === currentPage"
-                  [attr.aria-current]="page === currentPage ? 'page' : null"
-                  (click)="goToPage(page)"
-                  >
-                  {{ page }}
-                </button>
-              }
-              @if (totalPages > 5 && currentPage < totalPages - 2) {
-                <span class="dots">…</span>
-              }
-              @if (totalPages > 5 && currentPage < totalPages - 2) {
-                <button
-                  class="btn-page im-btn im-btn--secondary im-btn--compact"
-                  (click)="goToPage(totalPages)"
-                  >
-                  {{ totalPages }}
-                </button>
-              }
-            }
-            <button class="btn-page im-btn im-btn--secondary im-btn--compact" (click)="nextPage()" [disabled]="currentPage === totalPages">Next</button>
-          </div>
-        </div>
-      }
-    </div>
-  }
-
-  @if (savedProduct; as product) {
-    @if (showSaveConfirmation) {
-      <div class="modal-overlay" (click)="closeSaveConfirmation()">
-        <div class="modal-content save-confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="save-confirmation-title" aria-describedby="save-confirmation-message" (click)="$event.stopPropagation()">
-          <div class="modal-header save-confirmation-header">
-            <div class="header-title-group">
-              <span class="save-confirmation-icon" aria-hidden="true">
-                <lucide-angular name="circle-check-big" [size]="24"></lucide-angular>
-              </span>
-              <h2 id="save-confirmation-title">Product saved</h2>
+                View
+              </button>
+              <button
+                *ngIf="!readOnly && !item.isSerialized"
+                type="button"
+                class="btn-small im-btn im-btn--primary im-btn--compact"
+                (click)="openStockAdjustDialog(item); $event.stopPropagation()"
+              >
+                Adjust
+              </button>
             </div>
-            <button class="btn-close im-btn im-btn--close" type="button" aria-label="Close save confirmation" (click)="closeSaveConfirmation()">
-              <lucide-angular name="x" [size]="20"></lucide-angular>
-            </button>
-          </div>
-          <div class="modal-body save-confirmation-body">
-            <strong>{{ product.name }}</strong>
-            <p id="save-confirmation-message">Your changes were saved. The updated product is selected in the inventory list.</p>
-            <span class="sku-badge">{{ product.sku }}</span>
-          </div>
-          <div class="modal-footer im-action-group">
-            <button class="btn-secondary im-btn im-btn--secondary" type="button" (click)="closeSaveConfirmation()">Close</button>
-            <button
-              class="btn-primary im-btn im-btn--primary"
-              type="button"
-              [routerLink]="['/inventory-manager/procurement']"
-              [queryParams]="{ inventoryId: getItemId(product) }"
-              (click)="closeSaveConfirmation()"
-              >
-              Receive Stock
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-  }
+          </td>
+        </tr>
+        <tr *ngIf="inventoryItems.length === 0">
+          <td colspan="9" class="empty-row">No inventory items match the selected filters.</td>
+        </tr>
+      </tbody>
+    </table>
 
-  @if (showDetailModal && selectedItem) {
-    <div class="modal-overlay" (click)="closeDetailModal()">
-      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="inventory-detail-title" (click)="$event.stopPropagation()">
-        <div class="modal-header">
+    <div class="pagination alx-pagination" *ngIf="totalItems > 0">
+      <span class="pagination-info">
+        Showing {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} of {{ totalItems }} items
+      </span>
+      <div class="pagination-controls">
+        <button class="btn-page im-btn im-btn--secondary im-btn--compact" (click)="prevPage()" [disabled]="currentPage === 1">Previous</button>
+        <ng-container *ngIf="totalPages > 0">
+          <button
+            *ngFor="let page of getPageNumbers()"
+            class="btn-page im-btn im-btn--secondary im-btn--compact"
+            [class.active]="page === currentPage"
+            [attr.aria-current]="page === currentPage ? 'page' : null"
+            (click)="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+          <span class="dots" *ngIf="totalPages > 5 && currentPage < totalPages - 2">…</span>
+          <button
+            *ngIf="totalPages > 5 && currentPage < totalPages - 2"
+            class="btn-page im-btn im-btn--secondary im-btn--compact"
+            (click)="goToPage(totalPages)"
+          >
+            {{ totalPages }}
+          </button>
+        </ng-container>
+        <button class="btn-page im-btn im-btn--secondary im-btn--compact" (click)="nextPage()" [disabled]="currentPage === totalPages">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="savedProduct as product">
+    <div class="modal-overlay" *ngIf="showSaveConfirmation" (click)="closeSaveConfirmation()">
+      <div class="modal-content save-confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="save-confirmation-title" aria-describedby="save-confirmation-message" (click)="$event.stopPropagation()">
+        <div class="modal-header save-confirmation-header">
           <div class="header-title-group">
-            <h2 id="inventory-detail-title">Product Details</h2>
-            <span class="sku-badge">{{ selectedItem.sku }}</span>
+            <span class="save-confirmation-icon" aria-hidden="true">
+              <lucide-angular name="circle-check-big" [size]="24"></lucide-angular>
+            </span>
+            <h2 id="save-confirmation-title">Product saved</h2>
           </div>
-          <button class="btn-close im-btn im-btn--close" type="button" aria-label="Close product details" (click)="closeDetailModal()">
+          <button class="btn-close im-btn im-btn--close" type="button" aria-label="Close save confirmation" (click)="closeSaveConfirmation()">
             <lucide-angular name="x" [size]="20"></lucide-angular>
           </button>
         </div>
-        <div class="modal-body detail-view">
-          <div class="detail-grid">
-            <div class="detail-item"><span class="label">Product</span><span class="value">{{ selectedItem.name }}</span></div>
-            <div class="detail-item"><span class="label">OEM Part / Model</span><span class="value">{{ selectedItem.manufacturerPartNumber || '—' }}</span></div>
-            <div class="detail-item"><span class="label">Class</span><span class="value">{{ selectedItem.itemClass || 'Unclassified' }}</span></div>
-            <div class="detail-item"><span class="label">Subcategory</span><span class="value">{{ selectedItem.subcategory || 'Unclassified' }}</span></div>
-            <div class="detail-item"><span class="label">Brand</span><span class="value">{{ selectedItem.brand }}</span></div>
-            <div class="detail-item"><span class="label">Item Form</span><span class="value">{{ selectedItem.type }}</span></div>
-            <div class="detail-item"><span class="label">System</span><span class="value">{{ selectedItem.systemType || 'Not Applicable' }}</span></div>
-            <div class="detail-item"><span class="label">Refrigerant</span><span class="value">{{ selectedItem.refrigerants?.join(', ') || 'Not Applicable' }}</span></div>
-            <div class="detail-item"><span class="label">Capacity</span><span class="value">{{ selectedItem.capacityBtu ? (selectedItem.capacityBtu + ' BTU/h') : '—' }}</span></div>
-            <div class="detail-item"><span class="label">Power</span><span class="value">{{ selectedItem.voltage || '—' }} · {{ selectedItem.phase || 'Not Applicable' }}</span></div>
-            <div class="detail-item"><span class="label">Location</span><span class="value">{{ getDisplayLocation(selectedItem) }}</span></div>
-            <div class="detail-item"><span class="label">Preferred Supplier</span><span class="value">{{ getSupplierName(selectedItem) || 'Not assigned' }}</span></div>
-            <div class="detail-item"><span class="label">Stock Status</span><span class="value">{{ getStockStatusLabel(selectedItem) }}</span></div>
-            <div class="detail-item"><span class="label">Available</span><span class="value">{{ selectedItem.available }} {{ selectedItem.unit }}</span></div>
-            <div class="detail-item"><span class="label">Reserved</span><span class="value">{{ selectedItem.reserved }} {{ selectedItem.unit }}</span></div>
-            <div class="detail-item"><span class="label">Unit Cost</span><span class="value">LKR {{ selectedItem.unitCost | number:'1.2-2' }}</span></div>
-            <div class="detail-item"><span class="label">Reorder / Maximum</span><span class="value">{{ selectedItem.reorderLevel }} / {{ selectedItem.maxStockLevel }} {{ selectedItem.unit }}</span></div>
-            <div class="detail-item"><span class="label">Tracking</span><span class="value">{{ selectedItem.isSerialized ? 'Serialized' : 'Non-serialized' }}</span></div>
-            @if (selectedItem.isSerialized) {
-              <div class="detail-item"><span class="label">Asset Tags</span><span class="value">{{ selectedItem.serialNumbers?.length || 0 }}</span></div>
-            }
-            @if (selectedItem.specsUrl) {
-              <div class="detail-item"><span class="label">Specifications</span><a class="value" [href]="selectedItem.specsUrl" target="_blank" rel="noopener">Open manufacturer specifications</a></div>
-            }
-          </div>
+
+        <div class="modal-body save-confirmation-body">
+          <strong>{{ product.name }}</strong>
+          <p id="save-confirmation-message">Your changes were saved. The updated product is selected in the inventory list.</p>
+          <span class="sku-badge">{{ product.sku }}</span>
         </div>
+
         <div class="modal-footer im-action-group">
-          <button class="btn-secondary im-btn im-btn--secondary" (click)="closeDetailModal()">Close</button>
+          <button class="btn-secondary im-btn im-btn--secondary" type="button" (click)="closeSaveConfirmation()">Close</button>
           <button
             class="btn-primary im-btn im-btn--primary"
-            [routerLink]="['/inventory-manager/product-wizard', getItemId(selectedItem)]"
-            (click)="closeDetailModal()"
-            >
-            <lucide-angular name="edit" [size]="16" class="inline-icon"></lucide-angular>
-            Edit Product
+            type="button"
+            [routerLink]="['/inventory-manager/procurement']"
+            [queryParams]="{ inventoryId: getItemId(product) }"
+            (click)="closeSaveConfirmation()"
+          >
+            Receive Stock
           </button>
         </div>
       </div>
     </div>
-  }
+  </ng-container>
+
+  <div class="modal-overlay" *ngIf="showDetailModal && selectedItem" (click)="closeDetailModal()">
+    <div class="modal-content detail-modal" role="dialog" aria-modal="true" aria-labelledby="inventory-detail-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-title-group">
+          <h2 id="inventory-detail-title">Product Details</h2>
+        </div>
+        <button class="btn-close im-btn im-btn--close" type="button" aria-label="Close product details" (click)="closeDetailModal()">
+          <lucide-angular name="x" [size]="20"></lucide-angular>
+        </button>
+      </div>
+
+      <div class="modal-body detail-view">
+        <div class="detail-grid">
+          <div class="detail-item"><span class="label">Product</span><span class="value">{{ selectedItem.name }}</span></div>
+          <div class="detail-item"><span class="label">SKU</span><span class="value">{{ selectedItem.sku }}</span></div>
+          <div class="detail-item"><span class="label">OEM Part / Model</span><span class="value">{{ selectedItem.manufacturerPartNumber || '—' }}</span></div>
+          <div class="detail-item"><span class="label">Unit Price</span><span class="value">LKR {{ selectedItem.unitCost | number:'1.2-2' }}</span></div>
+          <div class="detail-item full-width" *ngIf="selectedItem.description"><span class="label">Description</span><span class="value">{{ selectedItem.description }}</span></div>
+          <div class="detail-item"><span class="label">Class</span><span class="value">{{ selectedItem.itemClass || 'Unclassified' }}</span></div>
+          <div class="detail-item"><span class="label">Subcategory</span><span class="value">{{ selectedItem.subcategory || 'Unclassified' }}</span></div>
+          <div class="detail-item"><span class="label">Brand</span><span class="value">{{ selectedItem.brand }}</span></div>
+          <div class="detail-item"><span class="label">Item Form</span><span class="value">{{ selectedItem.type }}</span></div>
+          <div class="detail-item"><span class="label">System</span><span class="value">{{ selectedItem.systemType || 'Not Applicable' }}</span></div>
+          <div class="detail-item"><span class="label">Refrigerant</span><span class="value">{{ selectedItem.refrigerants?.join(', ') || 'Not Applicable' }}</span></div>
+          <div class="detail-item"><span class="label">Capacity</span><span class="value">{{ selectedItem.capacityBtu ? (selectedItem.capacityBtu + ' BTU/h') : '—' }}</span></div>
+          <div class="detail-item"><span class="label">Power</span><span class="value">{{ selectedItem.voltage || '—' }} · {{ selectedItem.phase || 'Not Applicable' }}</span></div>
+          <div class="detail-item"><span class="label">Storage Location</span><span class="value">{{ getStorageAddress(selectedItem) }}</span></div>
+          <div class="detail-item"><span class="label">Preferred Supplier</span><span class="value">{{ getSupplierName(selectedItem) || 'Not assigned' }}</span></div>
+          <div class="detail-item"><span class="label">Stock Status</span><span class="value">{{ getStockStatusLabel(selectedItem) }}</span></div>
+          <div class="detail-item"><span class="label">Available</span><span class="value">{{ selectedItem.available }} {{ selectedItem.unit }}</span></div>
+          <div class="detail-item"><span class="label">Reserved</span><span class="value">{{ selectedItem.reserved }} {{ selectedItem.unit }}</span></div>
+          <div class="detail-item"><span class="label">Reorder / Maximum</span><span class="value">{{ selectedItem.reorderLevel }} / {{ selectedItem.maxStockLevel }} {{ selectedItem.unit }}</span></div>
+          <div class="detail-item"><span class="label">Tracking</span><span class="value">{{ selectedItem.isSerialized ? 'Serialized' : 'Non-serialized' }}</span></div>
+          <div class="detail-item"><span class="label">Asset Tags</span><span class="value">{{ selectedItem.isSerialized ? (selectedItem.serialNumbers?.length || 0) : 'Not tracked' }}</span></div>
+          <div class="detail-item full-width">
+            <span class="label">Specifications URL</span>
+            <a class="value" *ngIf="selectedItem.specsUrl; else noSpecsUrl" [href]="selectedItem.specsUrl" target="_blank" rel="noopener">{{ selectedItem.specsUrl }}</a>
+            <ng-template #noSpecsUrl><span class="value">Not provided</span></ng-template>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer im-action-group">
+        <button class="btn-secondary im-btn im-btn--secondary" (click)="closeDetailModal()">Close</button>
+        <button
+          *ngIf="!readOnly && isItemStockEmpty(selectedItem)"
+          class="btn-danger im-btn im-btn--danger"
+          type="button"
+          (click)="requestDeleteItem(selectedItem)"
+        >
+          <lucide-angular name="trash-2" [size]="16" class="inline-icon"></lucide-angular>
+          Delete Product
+        </button>
+        <button
+          *ngIf="!readOnly && !selectedItem.isSerialized"
+          class="btn-secondary im-btn im-btn--secondary"
+          type="button"
+          (click)="openStockAdjustDialog(selectedItem)"
+        >
+          <lucide-angular name="sliders-horizontal" [size]="16" class="inline-icon"></lucide-angular>
+          Adjust Stock
+        </button>
+        <button
+          *ngIf="!readOnly"
+          class="btn-primary im-btn im-btn--primary"
+          [routerLink]="['/inventory-manager/product-wizard', getItemId(selectedItem)]"
+          (click)="closeDetailModal()"
+        >
+          <lucide-angular name="edit" [size]="16" class="inline-icon"></lucide-angular>
+          Edit Product
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <app-stock-adjust-dialog
+    [open]="showStockAdjustDialog"
+    [item]="itemPendingAdjust"
+    (closed)="closeStockAdjustDialog()"
+    (adjusted)="onStockAdjusted($event)"
+  ></app-stock-adjust-dialog>
+
+  <div class="modal-overlay" *ngIf="showDeleteConfirmation && itemPendingDelete" (click)="cancelDeleteItem()">
+    <div class="modal-content delete-confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirmation-title" aria-describedby="delete-confirmation-message" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-title-group">
+          <h2 id="delete-confirmation-title">Delete product?</h2>
+        </div>
+        <button class="btn-close im-btn im-btn--close" type="button" aria-label="Close delete confirmation" (click)="cancelDeleteItem()">
+          <lucide-angular name="x" [size]="20"></lucide-angular>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p id="delete-confirmation-message">
+          This will permanently remove <strong>{{ itemPendingDelete.name }}</strong> ({{ itemPendingDelete.sku }}) from the catalog. This cannot be undone.
+        </p>
+        <p class="error-text" *ngIf="deleteError">{{ deleteError }}</p>
+      </div>
+
+      <div class="modal-footer im-action-group">
+        <button class="btn-secondary im-btn im-btn--secondary" type="button" (click)="cancelDeleteItem()" [disabled]="deletingItem">Cancel</button>
+        <button class="btn-danger im-btn im-btn--danger" type="button" (click)="confirmDeleteItem()" [disabled]="deletingItem">
+          {{ deletingItem ? 'Deleting…' : 'Delete Product' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
 </div>
