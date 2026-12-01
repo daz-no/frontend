@@ -13,68 +13,62 @@
 
   <!-- Success/Error Messages -->
   <div class="alerts-container">
-    @if (successMessage) {
-      <div class="alert success" role="status" aria-live="polite">
-        <lucide-angular name="check" [size]="18"></lucide-angular>
-        <span>{{ successMessage }}</span>
-        <button type="button" class="alert-close im-btn im-btn--close" aria-label="Dismiss success message" (click)="successMessage = ''">×</button>
-      </div>
-    }
-    @if (errorMessage) {
-      <div class="alert error" role="alert">
-        <lucide-angular name="circle-alert" [size]="18"></lucide-angular>
-        <span>{{ errorMessage }}</span>
-        <button type="button" class="alert-close im-btn im-btn--close" aria-label="Dismiss error message" (click)="errorMessage = ''">×</button>
-      </div>
-    }
+    <div class="alert success" *ngIf="successMessage" role="status" aria-live="polite">
+      <lucide-angular name="check" [size]="18"></lucide-angular>
+      <span>{{ successMessage }}</span>
+      <button type="button" class="alert-close im-btn im-btn--close" aria-label="Dismiss success message" (click)="successMessage = ''">×</button>
+    </div>
+    <div class="alert error" *ngIf="errorMessage" role="alert">
+      <lucide-angular name="circle-alert" [size]="18"></lucide-angular>
+      <span>{{ errorMessage }}</span>
+      <button type="button" class="alert-close im-btn im-btn--close" aria-label="Dismiss error message" (click)="errorMessage = ''">×</button>
+    </div>
 
-    @if (loading) {
-      <div class="portal-state" role="status" aria-live="polite">Loading orders…</div>
-    }
-    @if (!loading && loadError) {
-      <div class="portal-state portal-state--error" role="alert">
-        <div><strong>Orders unavailable</strong><p>{{ loadError }}</p></div>
-        <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadData()">Retry</button>
-      </div>
-    }
+    <div class="portal-state" *ngIf="loading" role="status" aria-live="polite">Loading orders…</div>
+    <div class="portal-state portal-state--error" role="alert" *ngIf="!loading && loadError">
+      <div><strong>Orders unavailable</strong><p>{{ loadError }}</p></div>
+      <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadData({ force: true })">Retry</button>
+    </div>
   </div>
 
   <div class="dashboard-top-grid">
     <!-- Suggested Orders Card -->
-    @if (suggestedItems.length > 0) {
-      <div class="suggested-card">
-        <div class="card-header">
-          <div class="title-row">
-            <lucide-angular name="triangle-alert" class="warning-icon" [size]="20"></lucide-angular>
-            <h2>Suggested Orders</h2>
-          </div>
-          <span class="status-info">{{ suggestedItems.length }} Low Stock Items</span>
+    <div class="suggested-card" *ngIf="suggestedItems.length > 0">
+      <div class="card-header">
+        <div class="title-row">
+          <lucide-angular name="triangle-alert" class="warning-icon" [size]="20"></lucide-angular>
+          <h2>Suggested Orders</h2>
         </div>
-        <div class="suggested-list">
-          @for (item of suggestedItems; track item) {
-            <div class="suggested-item">
-              <div class="item-main">
-                <span class="item-name">{{ item.name }}</span>
-                <span class="item-sku">{{ item.sku }} · {{ item.itemClass || 'Unclassified' }} / {{ item.subcategory || 'Unclassified' }}</span>
-                <span class="item-sku">{{ supplierName(item) }}</span>
-              </div>
-              <div class="item-stock">
-                <div class="stock-label-group">
-                  <span class="label">Stock Level</span>
-                  <span class="value" [class.critical]="item.available <= item.reorderLevel/2">
-                    {{ item.available }} / {{ item.reorderLevel }} {{ item.unit }}
-                  </span>
-                </div>
-                <div class="stock-label-group">
-                  <span class="label">Suggested</span>
-                  <span class="value">{{ item.suggestedQuantity || 1 }} {{ item.unit }}</span>
-                </div>
-              </div>
+        <span class="status-info">{{ suggestedItems.length }} Low Stock Items</span>
+      </div>
+
+      <div class="suggested-list">
+        <div class="suggested-item" *ngFor="let item of suggestedItems">
+          <div class="item-main">
+            <span class="item-name">{{ item.name }}</span>
+            <span class="item-sku">{{ item.sku }} · {{ item.itemClass || 'Unclassified' }} / {{ item.subcategory || 'Unclassified' }}</span>
+            <span class="item-sku">{{ supplierName(item) }}</span>
+          </div>
+          <div class="item-stock">
+            <div class="stock-label-group">
+              <span class="label">Stock Level</span>
+              <span class="value" [class.critical]="item.available <= item.reorderLevel/2">
+                {{ item.available }} / {{ item.reorderLevel }} {{ item.unit }}
+              </span>
             </div>
-          }
+            <div class="stock-label-group">
+              <span class="label">Suggested</span>
+              <span class="value">{{ item.suggestedQuantity || 1 }} {{ item.unit }}</span>
+            </div>
+          </div>
+          <div class="item-action">
+            <button type="button" class="btn-create-order im-btn im-btn--primary im-btn--compact" (click)="addSuggestedItem(item)" [attr.aria-label]="'Create order for ' + item.name">
+              Order
+            </button>
+          </div>
         </div>
       </div>
-    }
+    </div>
 
     <!-- Saved Drafts Card -->
     <div class="drafts-card">
@@ -86,23 +80,25 @@
         <span class="status-info">{{ draftOrders.length }} Drafts Found</span>
       </div>
       <div class="drafts-list">
-        @for (draft of draftOrders; track draft) {
-          <button type="button" class="draft-item" (click)="openDetail(draft)">
-            <div class="draft-main">
-              <span class="draft-id">{{ draft.requestId }}</span>
-              <span class="draft-vendor">{{ draft.supplierName }}</span>
-            </div>
-            <div class="draft-meta">
-              <span class="draft-price">{{ formatCurrency(draft.totalEstimate) }}</span>
-              <span class="draft-date">{{ formatDate(draft.createdAt) }}</span>
-            </div>
-          </button>
-        }
-        @if (draftOrders.length === 0) {
-          <div class="empty-mini-state">
-            <p>No drafts saved at the moment.</p>
+        <div class="draft-item" *ngFor="let draft of draftOrders" (click)="openDetail(draft)" role="button" tabindex="0" [attr.aria-label]="'Open draft ' + draft.requestId">
+          <div class="draft-main">
+            <span class="draft-id">{{ draft.requestId }}</span>
+            <span class="draft-vendor">{{ draft.supplierName }}</span>
           </div>
-        }
+          <div class="draft-meta">
+            <span class="draft-price">{{ formatCurrency(draft.totalEstimate) }}</span>
+            <span class="draft-date">{{ formatDate(draft.createdAt) }}</span>
+          </div>
+          <div class="draft-actions" (click)="$event.stopPropagation()">
+            <button type="button" class="im-btn im-btn--secondary im-btn--compact" (click)="editDraft(draft)" [attr.aria-label]="'Edit draft ' + draft.requestId">Edit</button>
+            <button type="button" class="im-btn im-btn--primary im-btn--compact" (click)="submitDraft(draft, $event)" [disabled]="submittingDraftId === draft.requestId" [attr.aria-label]="'Submit draft ' + draft.requestId">
+              {{ submittingDraftId === draft.requestId ? 'Submitting…' : 'Submit' }}
+            </button>
+          </div>
+        </div>
+        <div class="empty-mini-state" *ngIf="draftOrders.length === 0">
+          <p>No drafts saved at the moment.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -111,23 +107,26 @@
   <div class="tracking-section">
     <!-- Tabs -->
     <div class="tabs-nav" role="tablist" aria-label="Order status">
+      <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'all'" [class.active]="activeTab === 'all'" (click)="setActiveTab('all')">
+        All Orders <span class="tab-count" *ngIf="allOrders.length > 0">{{ allOrders.length }}</span>
+      </button>
       <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'pending-manager'" [class.active]="activeTab === 'pending-manager'" (click)="setActiveTab('pending-manager')">
-        Awaiting Manager
+        Awaiting Manager <span class="tab-count" *ngIf="pendingManagerOrders.length > 0">{{ pendingManagerOrders.length }}</span>
       </button>
       <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'pending-finance'" [class.active]="activeTab === 'pending-finance'" (click)="setActiveTab('pending-finance')">
-        Awaiting Finance
+        Awaiting Finance <span class="tab-count" *ngIf="pendingFinanceOrders.length > 0">{{ pendingFinanceOrders.length }}</span>
       </button>
       <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'approved'" [class.active]="activeTab === 'approved'" (click)="setActiveTab('approved')">
-        Approved
+        Approved <span class="tab-count" *ngIf="approvedOrders.length > 0">{{ approvedOrders.length }}</span>
       </button>
       <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'receiving'" [class.active]="activeTab === 'receiving'" (click)="setActiveTab('receiving')">
-        Ordered / Receiving
+        Ordered / Receiving <span class="tab-count" *ngIf="receivingOrders.length > 0">{{ receivingOrders.length }}</span>
       </button>
       <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'received'" [class.active]="activeTab === 'received'" (click)="setActiveTab('received')">
-        Completed
+        Completed <span class="tab-count" *ngIf="receivedOrders.length > 0">{{ receivedOrders.length }}</span>
       </button>
       <button type="button" role="tab" class="tab-item" [attr.aria-selected]="activeTab === 'rejected'" [class.active]="activeTab === 'rejected'" (click)="setActiveTab('rejected')">
-        Rejected
+        Rejected <span class="tab-count" *ngIf="rejectedOrders.length > 0">{{ rejectedOrders.length }}</span>
       </button>
     </div>
 
@@ -135,170 +134,185 @@
     <div class="table-header">
       <div class="search-wrapper">
         <lucide-angular name="search" class="search-icon" [size]="18"></lucide-angular>
-        <input type="text" [(ngModel)]="searchQuery" aria-label="Search orders" placeholder="Search by Order ID, Supplier...">
+        <input type="text" [(ngModel)]="searchQuery" aria-label="Search orders" placeholder="Search by Order ID, Supplier, Status...">
       </div>
     </div>
 
     <!-- Table -->
-    @if (!loading && !loadError) {
-      <div class="table-card alx-table-container" role="region" aria-label="Purchase order requests" tabindex="0">
-        @if (currentOrders.length > 0) {
-          <table class="orders-table alx-table">
+    <div class="table-card alx-table-container" *ngIf="!loading && !loadError" role="region" aria-label="Purchase order requests" tabindex="0">
+      <table class="orders-table alx-table" *ngIf="currentOrders.length > 0">
+        <thead>
+          <tr>
+            <th>ORDER ID</th>
+            <th>SUPPLIER</th>
+            <th>ITEMS</th>
+            <th class="text-right">ESTIMATED TOTAL</th>
+            <th>STATUS</th>
+            <th>DATE</th>
+            <th class="actions-cell">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of currentOrders" class="clickable-row" (click)="openDetail(order)">
+            <td class="id-cell sku-cell">{{ order.requestId }}</td>
+            <td>{{ order.supplierName }}</td>
+            <td>{{ order.items.length }} Items</td>
+            <td class="total-cell num-cell">{{ formatCurrency(order.totalEstimate) }}</td>
+            <td class="status-cell">
+              <span class="status-badge" [ngClass]="order.status">{{ getStatusLabel(order.status) }}</span>
+            </td>
+            <td class="date-cell">{{ formatDate(order.createdAt) }}</td>
+            <td class="actions-cell" (click)="$event.stopPropagation()">
+              <ng-container *ngIf="order.status === 'draft'">
+                <button type="button" class="btn-action-edit im-btn im-btn--secondary im-btn--compact" (click)="editDraft(order)" [attr.aria-label]="'Edit draft ' + order.requestId">Edit</button>
+                <button type="button" class="btn-action-submit im-btn im-btn--primary im-btn--compact" (click)="submitDraft(order, $event)" [disabled]="submittingDraftId === order.requestId" [attr.aria-label]="'Submit draft ' + order.requestId">
+                  {{ submittingDraftId === order.requestId ? '…' : 'Submit' }}
+                </button>
+              </ng-container>
+              <ng-container *ngIf="order.status !== 'draft'">
+                <button type="button" class="btn-action-view im-btn im-btn--secondary im-btn--compact" (click)="openDetail(order)" [attr.aria-label]="'View order ' + order.requestId">View</button>
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="currentOrders.length === 0" role="status">
+        <div class="empty-icon-wrap">
+          <lucide-angular name="info" [size]="48" strokeWidth="1.5"></lucide-angular>
+        </div>
+        <p>No {{ getStatusLabel(activeTab) | lowercase }} orders found.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Form Modal -->
+  <div class="modal-overlay" *ngIf="showFormModal" (click)="onFormBackdrop($event)">
+    <div class="order-form-modal" role="dialog" aria-modal="true" aria-label="Purchase order request form" (click)="$event.stopPropagation()">
+      <app-new-order-form
+        [embedded]="true"
+        [embeddedOrderId]="formOrderId"
+        [prefill]="formPrefill"
+        (closed)="onOrderFormClosed()"
+        (saved)="onOrderFormSaved($event)">
+      </app-new-order-form>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" *ngIf="showDetailModal && selectedOrder" (click)="closeDetail()">
+    <div class="modal-content detail-modal" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="title-group">
+          <h2 id="order-detail-title">Order Details</h2>
+          <span class="id-badge">{{ selectedOrder.requestId }}</span>
+        </div>
+        <button type="button" class="btn-close-modal im-btn im-btn--close" aria-label="Close order details" (click)="closeDetail()" [disabled]="issuing">
+          <lucide-angular name="x" [size]="24"></lucide-angular>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Summary Stats Grid -->
+        <div class="detail-summary-grid">
+          <div class="summary-box">
+            <span class="label">Vendor</span>
+            <span class="value">{{ selectedOrder.supplierName }}</span>
+          </div>
+          <div class="summary-box">
+            <span class="label">Total Estimate</span>
+            <span class="value price">{{ formatCurrency(selectedOrder.totalEstimate) }}</span>
+          </div>
+          <div class="summary-box">
+            <span class="label">Status</span>
+            <span class="value status-val" [ngClass]="selectedOrder.status">
+              {{ getStatusLabel(selectedOrder.status) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Secondary Info Row -->
+        <div class="secondary-info-row">
+          <div class="info-item">
+            <span class="label">Requested By:</span>
+            <span class="val">{{ selectedOrder.requestedBy }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Requested On:</span>
+            <span class="val">{{ formatDate(selectedOrder.createdAt) }}</span>
+          </div>
+        </div>
+
+        <!-- Notes Section -->
+        <div class="detail-notes-section" *ngIf="selectedOrder.notes">
+          <label>NOTES / JUSTIFICATION</label>
+          <p>{{ selectedOrder.notes }}</p>
+        </div>
+
+        <!-- Items Table -->
+        <div class="detail-items-container alx-table-container alx-table-container--embedded" role="region" aria-label="Ordered line items" tabindex="0">
+          <label class="section-label">ORDERED ITEMS</label>
+          <table class="detail-items-table alx-table alx-table--medium">
             <thead>
               <tr>
-                <th>ORDER ID</th>
-                <th>SUPPLIER</th>
-                <th>ITEMS</th>
-                <th class="text-right">ESTIMATED TOTAL</th>
-                <th>DATE</th>
-                <th class="actions-cell">ACTION</th>
+                <th>ITEM</th>
+                <th>SKU</th>
+                <th class="text-center">QTY</th>
+                <th class="text-right">UNIT PRICE</th>
+                <th class="text-right">TOTAL</th>
               </tr>
             </thead>
             <tbody>
-              @for (order of currentOrders; track order) {
-                <tr class="clickable-row" (click)="openDetail(order)">
-                  <td class="id-cell sku-cell">{{ order.requestId }}</td>
-                  <td>{{ order.supplierName }}</td>
-                  <td>{{ order.items.length }} Items</td>
-                  <td class="total-cell num-cell">{{ formatCurrency(order.totalEstimate) }}</td>
-                  <td class="date-cell">{{ formatDate(order.createdAt) }}</td>
-                  <td class="actions-cell">
-                    <button type="button" class="btn-action-view im-btn im-btn--secondary im-btn--compact" [attr.aria-label]="'View order ' + order.requestId">View</button>
-                  </td>
-                </tr>
-              }
+              <tr *ngFor="let item of selectedOrder.items">
+                <td class="name name-cell">{{ item.name }}</td>
+                <td class="sku sku-cell">{{ item.sku }}</td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="num-cell">{{ formatCurrency(item.unitCost) }}</td>
+                <td class="price num-cell">{{ formatCurrency(item.quantity * item.unitCost) }}</td>
+              </tr>
             </tbody>
           </table>
-        }
-        <!-- Empty State -->
-        @if (currentOrders.length === 0) {
-          <div class="empty-state" role="status">
-            <div class="empty-icon-wrap">
-              <lucide-angular name="info" [size]="48" strokeWidth="1.5"></lucide-angular>
-            </div>
-            <p>No {{ getStatusLabel(activeTab) | lowercase }} orders found.</p>
+        </div>
+
+        <div class="detail-notes-section" *ngIf="selectedOrder.decisionHistory?.length">
+          <label>DECISION HISTORY</label>
+          <div *ngFor="let decision of selectedOrder.decisionHistory">
+            <strong>{{ decision.stage | titlecase }} · {{ decision.decision | titlecase }}</strong>
+            <p>{{ decision.comment || 'No comment recorded' }}<span *ngIf="decision.actorName"> · {{ decision.actorName }}</span></p>
+            <small>{{ formatDate(decision.at) }}</small>
           </div>
-        }
+        </div>
+
+        <!-- Rejection / Approval Info -->
+        <div class="status-footer-alert rejected" *ngIf="selectedOrder.status === 'rejected'">
+          <div class="alert-icon"><lucide-angular name="circle-alert" [size]="18"></lucide-angular></div>
+          <div class="alert-content">
+            <strong>Rejection Reason:</strong>
+            <p>{{ selectedOrder.rejectionReason }}</p>
+            <small>Rejected on {{ formatDate(selectedOrder.rejectedAt) }}</small>
+          </div>
+        </div>
+
+        <div class="status-footer-alert approved" *ngIf="selectedOrder.status === 'approved'">
+          <div class="alert-icon"><lucide-angular name="check" [size]="18"></lucide-angular></div>
+          <div class="alert-content">
+            <strong>Order Approved</strong>
+            <p>Approved by <strong>{{ selectedOrder.approvedBy }}</strong> on {{ formatDate(selectedOrder.approvedAt) }}</p>
+            <p class="sub">Approval does not add stock. Issue the PO, then receive its outstanding lines in Procurement.</p>
+          </div>
+        </div>
       </div>
-    }
-  </div>
-  @if (showDetailModal && selectedOrder) {
-    <div class="modal-overlay" (click)="closeDetail()">
-      <div class="modal-content detail-modal" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div class="title-group">
-            <h2 id="order-detail-title">Order Details</h2>
-            <span class="id-badge">{{ selectedOrder.requestId }}</span>
-          </div>
-          <button type="button" class="btn-close-modal im-btn im-btn--close" aria-label="Close order details" (click)="closeDetail()" [disabled]="issuing">
-            <lucide-angular name="x" [size]="24"></lucide-angular>
-          </button>
-        </div>
-        <div class="modal-body">
-          <!-- Summary Stats Grid -->
-          <div class="detail-summary-grid">
-            <div class="summary-box">
-              <span class="label">Vendor</span>
-              <span class="value">{{ selectedOrder.supplierName }}</span>
-            </div>
-            <div class="summary-box">
-              <span class="label">Total Estimate</span>
-              <span class="value price">{{ formatCurrency(selectedOrder.totalEstimate) }}</span>
-            </div>
-            <div class="summary-box">
-              <span class="label">Status</span>
-              <span class="value status-val" [class]="selectedOrder.status">
-                {{ getStatusLabel(selectedOrder.status) }}
-              </span>
-            </div>
-          </div>
-          <!-- Secondary Info Row -->
-          <div class="secondary-info-row">
-            <div class="info-item">
-              <span class="label">Requested By:</span>
-              <span class="val">{{ selectedOrder.requestedBy }}</span>
-            </div>
-            <div class="info-item">
-              <span class="label">Requested On:</span>
-              <span class="val">{{ formatDate(selectedOrder.createdAt) }}</span>
-            </div>
-          </div>
-          <!-- Notes Section -->
-          @if (selectedOrder.notes) {
-            <div class="detail-notes-section">
-              <label>NOTES / JUSTIFICATION</label>
-              <p>{{ selectedOrder.notes }}</p>
-            </div>
-          }
-          <!-- Items Table -->
-          <div class="detail-items-container alx-table-container alx-table-container--embedded" role="region" aria-label="Ordered line items" tabindex="0">
-            <label class="section-label">ORDERED ITEMS</label>
-            <table class="detail-items-table alx-table alx-table--medium">
-              <thead>
-                <tr>
-                  <th>ITEM</th>
-                  <th>SKU</th>
-                  <th class="text-center">QTY</th>
-                  <th class="text-right">UNIT PRICE</th>
-                  <th class="text-right">TOTAL</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of selectedOrder.items; track item) {
-                  <tr>
-                    <td class="name name-cell">{{ item.name }}</td>
-                    <td class="sku sku-cell">{{ item.sku }}</td>
-                    <td class="text-center">{{ item.quantity }}</td>
-                    <td class="num-cell">{{ formatCurrency(item.unitCost) }}</td>
-                    <td class="price num-cell">{{ formatCurrency(item.quantity * item.unitCost) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          @if (selectedOrder.decisionHistory?.length) {
-            <div class="detail-notes-section">
-              <label>DECISION HISTORY</label>
-              @for (decision of selectedOrder.decisionHistory; track decision) {
-                <div>
-                  <strong>{{ decision.stage | titlecase }} · {{ decision.decision | titlecase }}</strong>
-                  <p>{{ decision.comment || 'No comment recorded' }}@if (decision.actorName) {
-                    <span> · {{ decision.actorName }}</span>
-                  }</p>
-                  <small>{{ formatDate(decision.at) }}</small>
-                </div>
-              }
-            </div>
-          }
-          <!-- Rejection / Approval Info -->
-          @if (selectedOrder.status === 'rejected') {
-            <div class="status-footer-alert rejected">
-              <div class="alert-icon"><lucide-angular name="circle-alert" [size]="18"></lucide-angular></div>
-              <div class="alert-content">
-                <strong>Rejection Reason:</strong>
-                <p>{{ selectedOrder.rejectionReason }}</p>
-                <small>Rejected on {{ formatDate(selectedOrder.rejectedAt) }}</small>
-              </div>
-            </div>
-          }
-          @if (selectedOrder.status === 'approved') {
-            <div class="status-footer-alert approved">
-              <div class="alert-icon"><lucide-angular name="check" [size]="18"></lucide-angular></div>
-              <div class="alert-content">
-                <strong>Order Approved</strong>
-                <p>Approved by <strong>{{ selectedOrder.approvedBy }}</strong> on {{ formatDate(selectedOrder.approvedAt) }}</p>
-                <p class="sub">Approval does not add stock. Issue the PO, then receive its outstanding lines in Procurement.</p>
-              </div>
-            </div>
-          }
-        </div>
-        <div class="modal-footer">
-          @if (selectedOrder.status === 'approved') {
-            <button type="button" class="btn-primary-close im-btn im-btn--primary" (click)="issuePurchaseOrder(selectedOrder)" [disabled]="issuing">{{ issuing ? 'Issuing…' : 'Issue Purchase Order' }}</button>
-          }
-          <button type="button" class="btn-primary-close im-btn im-btn--secondary" (click)="closeDetail()">Close</button>
-        </div>
+
+      <div class="modal-footer">
+        <button type="button" class="im-btn im-btn--secondary" *ngIf="selectedOrder.status === 'draft'" (click)="editDraft(selectedOrder)">Edit Draft</button>
+        <button type="button" class="im-btn im-btn--primary" *ngIf="selectedOrder.status === 'draft'" (click)="submitDraft(selectedOrder)" [disabled]="submittingDraftId === selectedOrder.requestId">
+          {{ submittingDraftId === selectedOrder.requestId ? 'Submitting…' : 'Submit for Review' }}
+        </button>
+        <button type="button" class="im-btn im-btn--secondary" *ngIf="selectedOrder.status === 'rejected'" (click)="editDraft(selectedOrder)">Edit & Resubmit</button>
+        <button type="button" class="btn-primary-close im-btn im-btn--primary" *ngIf="selectedOrder.status === 'approved'" (click)="issuePurchaseOrder(selectedOrder)" [disabled]="issuing">{{ issuing ? 'Issuing…' : 'Issue Purchase Order' }}</button>
+        <button type="button" class="btn-primary-close im-btn im-btn--secondary" (click)="closeDetail()">Close</button>
       </div>
     </div>
-  }
+  </div>
 </div>
