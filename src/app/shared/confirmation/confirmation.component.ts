@@ -114,12 +114,12 @@ import { ConfirmService } from '../../services/confirm.service';
     }
 
     .btn-primary {
-      background-color: var(--primary-main, #007bff);
+      background-color: var(--primary-main, #00843D);
       color: var(--text-inverse, #ffffff);
     }
 
     .btn-primary:hover {
-      background-color: var(--primary-hover, #0056b3);
+      background-color: var(--primary-hover, #006B32);
     }
 
     .btn-primary.btn-danger {

@@ -49,13 +49,13 @@
 --primary-main: #00843D;
 --primary-hover: #006B32;
 --primary-active: #1A2421;
---primary-light: #B9FBC0;
+--primary-light: #e7ffe6;
 --primary-lighter: #E8FDF0;
 
 /* Neutral & Text Colors */
 --text-primary: #2D3139;
 --text-secondary: #5C646D;
---text-muted: #D1D5DB;
+--text-muted: #63736b;
 --background-page: #F9FAFB;
 
 /* Feedback Colors */
@@ -68,7 +68,7 @@
 --green-2: var(--primary-hover);
 --text: var(--text-primary);
 --muted: var(--text-secondary);
---stroke: var(--text-muted);
+--stroke: #D1D5DB;
 }
 
 * {
