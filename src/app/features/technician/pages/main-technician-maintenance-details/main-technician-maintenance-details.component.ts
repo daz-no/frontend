@@ -75,8 +75,40 @@ export class MainTechnicianMaintenanceDetailsComponent implements OnInit {
     return this.ticket?.assignedTeamData?.helpers || [];
   }
 
+  get helperNames(): string {
+    return this.helpers.length > 0
+      ? this.helpers.map(h => h.name).join(', ')
+      : 'No helpers assigned';
+  }
+
   get productType(): string {
     return this.ticket?.productType || this.ticket?.acUnitModel || 'N/A';
+  }
+
+  get estimatedCompletionDate(): string {
+    const raw = (this.ticket as any)?.estimatedCompletionDate
+      || (this.ticket as any)?.serviceReport?.submittedAt
+      || this.ticket?.date;
+    return this.formatDate(raw);
+  }
+
+  get progressPercent(): number {
+    const explicit = Number((this.ticket as any)?.progress);
+    if (Number.isFinite(explicit) && explicit >= 0 && explicit <= 100) {
+      return explicit;
+    }
+    const status = (this.ticket?.status || '').toLowerCase();
+    if (status.includes('completed')) return 100;
+    if (status.includes('progress')) return 65;
+    if (status.includes('hold')) return 50;
+    if (status.includes('assigned') || status.includes('materials ready')) return 35;
+    if (status.includes('sent to im') || status.includes('approved')) return 20;
+    if (status.includes('cancel') || status.includes('reject')) return 0;
+    return 10;
+  }
+
+  get progressSummary(): string {
+    return `Current status: ${this.ticket?.status || 'Pending'}`;
   }
 
   constructor(

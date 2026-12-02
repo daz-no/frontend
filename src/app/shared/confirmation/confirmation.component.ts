@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ConfirmService } from '../../services/confirm.service';
 
@@ -7,68 +7,87 @@ import { ConfirmService } from '../../services/confirm.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    @if ((state$ | async)?.isOpen) {
-      <div class="confirmation-overlay">
-        <div class="confirmation-modal">
-          <div class="confirmation-header">
-            <h2>{{ (state$ | async)?.title }}</h2>
+    @if (state$ | async; as state) {
+      <div
+        class="confirmation-overlay"
+        [class.confirmation-overlay--open]="state.isOpen"
+        (mousedown)="onBackdropMouseDown($event)"
+      >
+        @if (state.isOpen) {
+          <div
+            class="confirmation-modal"
+            role="alertdialog"
+            aria-modal="true"
+            [attr.aria-labelledby]="titleId"
+            [attr.aria-describedby]="bodyId"
+            (mousedown)="$event.stopPropagation()"
+          >
+            <div class="confirmation-header">
+              <h2 [id]="titleId">{{ state.title }}</h2>
+            </div>
+            <div class="confirmation-body">
+              <p [id]="bodyId">{{ state.message }}</p>
+            </div>
+            <div class="confirmation-footer">
+              <button #cancelButton class="btn btn-secondary" type="button" (click)="onCancel()">
+                {{ state.cancelText }}
+              </button>
+              <button
+                class="btn btn-primary"
+                type="button"
+                [class.btn-danger]="state.variant === 'danger'"
+                (click)="onAccept()"
+              >
+                {{ state.confirmText }}
+              </button>
+            </div>
           </div>
-          <div class="confirmation-body">
-            <p>{{ (state$ | async)?.message }}</p>
-          </div>
-          <div class="confirmation-footer">
-            <button class="btn btn-secondary" (click)="onCancel()">
-              {{ (state$ | async)?.cancelText }}
-            </button>
-            <button class="btn btn-primary" (click)="onAccept()">
-              {{ (state$ | async)?.confirmText }}
-            </button>
-          </div>
-        </div>
+        }
       </div>
     }
-    `,
+  `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .confirmation-overlay {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: rgba(0, 0, 0, 0.5);
-      display: flex;
+      inset: 0;
+      display: none;
       align-items: center;
       justify-content: center;
       z-index: 9998;
-      animation: fadeIn 0.2s ease-out;
+      background-color: var(--surface-overlay, rgba(0, 0, 0, 0.45));
+    }
+
+    .confirmation-overlay--open {
+      display: flex;
+      animation: fadeIn 0.15s ease-out;
     }
 
     .confirmation-modal {
-      background: white;
-      border-radius: 8px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      background: var(--background-card, #ffffff);
+      border-radius: var(--border-radius-xl, 16px);
+      box-shadow: var(--shadow-modal, 0 4px 20px rgba(0, 0, 0, 0.3));
       max-width: 450px;
       width: 90%;
       overflow: hidden;
-      animation: slideUp 0.3s ease-out;
+      animation: slideUp 0.2s ease-out;
     }
 
     .confirmation-header {
-      padding: 20px;
-      border-bottom: 1px solid #e0e0e0;
-      background: #f8f9fa;
+      padding: var(--spacing-lg, 20px) var(--spacing-xl, 24px);
+      border-bottom: 1px solid var(--border-light, #e0e0e0);
     }
 
     .confirmation-header h2 {
       margin: 0;
-      font-size: 20px;
-      color: #333;
+      font-size: var(--h2-size, 20px);
+      font-weight: var(--h2-weight, 600);
+      color: var(--text-primary, #333);
     }
 
     .confirmation-body {
-      padding: 20px;
-      color: #666;
+      padding: var(--spacing-lg, 20px) var(--spacing-xl, 24px);
+      color: var(--text-secondary, #666);
       line-height: 1.6;
     }
 
@@ -77,64 +96,68 @@ import { ConfirmService } from '../../services/confirm.service';
     }
 
     .confirmation-footer {
-      padding: 20px;
-      border-top: 1px solid #e0e0e0;
+      padding: var(--spacing-lg, 20px) var(--spacing-xl, 24px);
+      border-top: 1px solid var(--border-light, #e0e0e0);
       display: flex;
-      gap: 10px;
+      gap: var(--spacing-sm, 10px);
       justify-content: flex-end;
-      background: #f8f9fa;
     }
 
     .btn {
       padding: 10px 20px;
-      border: none;
-      border-radius: 5px;
-      font-size: 14px;
+      border: 1px solid transparent;
+      border-radius: var(--border-radius-md, 8px);
+      font-size: var(--button-size, 14px);
+      font-weight: var(--button-weight, 500);
       cursor: pointer;
-      transition: all 0.2s;
-      font-weight: 500;
+      transition: background-color 0.15s, border-color 0.15s;
     }
 
     .btn-primary {
-      background-color: #007bff;
-      color: white;
+      background-color: var(--primary-main, #007bff);
+      color: var(--text-inverse, #ffffff);
     }
 
     .btn-primary:hover {
-      background-color: #0056b3;
+      background-color: var(--primary-hover, #0056b3);
+    }
+
+    .btn-primary.btn-danger {
+      background-color: var(--error, #dc2626);
+    }
+
+    .btn-primary.btn-danger:hover {
+      background-color: var(--error-hover, #b91c1c);
+      filter: brightness(0.92);
     }
 
     .btn-secondary {
-      background-color: #6c757d;
-      color: white;
+      background-color: var(--background-page, #f8f9fa);
+      color: var(--text-primary, #333);
+      border-color: var(--border-medium, #d1d5db);
     }
 
     .btn-secondary:hover {
-      background-color: #5a6268;
+      background-color: var(--background-hover, #e5e7eb);
     }
 
     @keyframes fadeIn {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     @keyframes slideUp {
-      from {
-        transform: translateY(50px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
     }
   `]
 })
 export class ConfirmationComponent {
+  @ViewChild('cancelButton') cancelButtonRef?: ElementRef<HTMLButtonElement>;
+
+  readonly titleId = 'confirmation-title';
+  readonly bodyId = 'confirmation-body';
+
   constructor(private confirmService: ConfirmService) {}
 
   get state$() {
@@ -147,5 +170,16 @@ export class ConfirmationComponent {
 
   onCancel(): void {
     this.confirmService.cancel();
+  }
+
+  onBackdropMouseDown(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.onCancel();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.onCancel();
   }
 }

@@ -23,579 +23,578 @@
   </div>
 
   <!-- Notification Toasts -->
-  @if (successMessage) {
-    <div class="alert alert-success animate-fade" role="status">
-      <lucide-angular name="check" [size]="18"></lucide-angular>
-      <span>{{ successMessage }}</span>
-    </div>
-  }
-  @if (errorMessage) {
-    <div class="alert alert-error animate-fade" role="alert">
-      <lucide-angular name="triangle-alert" [size]="18"></lucide-angular>
-      <span>{{ errorMessage }}</span>
-    </div>
-  }
+  <div class="alert alert-success animate-fade" *ngIf="successMessage" role="status">
+    <lucide-angular name="check" [size]="18"></lucide-angular>
+    <span>{{ successMessage }}</span>
+  </div>
+  <div class="alert alert-error animate-fade" *ngIf="errorMessage" role="alert">
+    <lucide-angular name="triangle-alert" [size]="18"></lucide-angular>
+    <span>{{ errorMessage }}</span>
+  </div>
 
-  @if (loading) {
-    <div class="portal-state">Loading procurement workflow…</div>
-  }
-  @if (!loading && loadError) {
-    <div class="portal-state portal-state--error" role="alert">
-      <div><strong>Procurement unavailable</strong><p>{{ loadError }}</p></div>
-      <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadAllData()">Retry</button>
-    </div>
-  }
+  <div class="portal-state" *ngIf="loading">Loading procurement workflow…</div>
+  <div class="portal-state portal-state--error" role="alert" *ngIf="!loading && loadError">
+    <div><strong>Procurement unavailable</strong><p>{{ loadError }}</p></div>
+    <button type="button" class="portal-retry-button im-btn im-btn--primary im-btn--compact" (click)="loadAllData({ force: true })">Retry</button>
+  </div>
 
   <!-- Goods Received Note (GRN) Card -->
-  @if (!loading && !loadError) {
-    <div class="grn-card">
-      <div class="stepper-header">
-        <div class="stepper-title">
-          <div class="badge-tag">GOODS RECEIVED NOTE</div>
-          <h2>Post Inward Stock Receipt</h2>
-        </div>
-        <div class="stepper-nav" aria-label="Goods received note steps">
-          <button type="button" class="step-tab" [class.active]="currentStep === 1" [class.completed]="currentStep > 1" [attr.aria-current]="currentStep === 1 ? 'step' : null" (click)="setStep(1)">
-            <div class="step-circle">
-              @if (currentStep > 1) {
-                <lucide-angular name="check" [size]="14"></lucide-angular>
-              }
-              @if (currentStep <= 1) {
-                <span>1</span>
-              }
-            </div>
-            <div class="step-meta"><span class="step-title">Receipt Source</span><span class="step-sub">PO / Authorization</span></div>
-          </button>
-          <div class="step-divider" [class.active]="currentStep > 1"></div>
-          <button type="button" class="step-tab" [class.active]="currentStep === 2" [class.completed]="currentStep > 2" [attr.aria-current]="currentStep === 2 ? 'step' : null" (click)="setStep(2)">
-            <div class="step-circle">
-              @if (currentStep > 2) {
-                <lucide-angular name="check" [size]="14"></lucide-angular>
-              }
-              @if (currentStep <= 2) {
-                <span>2</span>
-              }
-            </div>
-            <div class="step-meta"><span class="step-title">Documents</span><span class="step-sub">Invoice & Details</span></div>
-          </button>
-          <div class="step-divider" [class.active]="currentStep > 2"></div>
-          <button type="button" class="step-tab" [class.active]="currentStep === 3" [attr.aria-current]="currentStep === 3 ? 'step' : null" (click)="setStep(3)">
-            <div class="step-circle"><span>3</span></div>
-            <div class="step-meta"><span class="step-title">Placement</span><span class="step-sub">Quantity & Storage</span></div>
-          </button>
-        </div>
+  <div class="grn-card" *ngIf="!loading && !loadError">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <div class="badge-tag">GOODS RECEIVED NOTE</div>
+        <h2>Post Inward Stock Receipt</h2>
       </div>
-      <!-- Form Content -->
-      <form [formGroup]="receiptForm" (ngSubmit)="onSubmit()" class="grn-body">
-        <!-- Step 1: Receipt Source -->
-        @if (currentStep === 1) {
-          <div class="step-content animate-fade">
-            <div class="step-intro">
-              <h3>Select Purchase or Authorization Source</h3>
-              <p class="step-desc">Choose the approved workflow record that authorizes this incoming shipment.</p>
-            </div>
-            <div class="mode-selector-wrapper">
-              <label class="field-label">RECEIPT WORKFLOW TYPE *</label>
-              <div class="segmented-control">
-                <button type="button" class="segment-btn" [class.active]="receiptMode === 'PO'" [attr.aria-pressed]="receiptMode === 'PO'" (click)="setReceiptMode('PO')">
-                  <lucide-angular name="shopping-bag" [size]="16"></lucide-angular>
-                  <span>Normal — Issued Purchase Order (PO)</span>
-                </button>
-                <button type="button" class="segment-btn" [class.active]="receiptMode === 'NON_PO'" [attr.aria-pressed]="receiptMode === 'NON_PO'" (click)="setReceiptMode('NON_PO')">
-                  <lucide-angular name="shield-check" [size]="16"></lucide-angular>
-                  <span>Emergency — Approved Authorization (Non-PO)</span>
-                </button>
-              </div>
-            </div>
-            @if (receiptMode === 'PO') {
-              <div class="form-grid">
-                <div class="form-group">
-                  <label class="field-label">ISSUED PURCHASE ORDER *</label>
-                  <select class="form-select" [value]="selectedPurchaseOrder?._id || ''" (change)="selectPurchaseOrder($any($event.target).value)">
-                    <option value="">Select an issued purchase order</option>
-                    @for (order of purchaseOrders; track order) {
-                      <option [value]="order._id">
-                        {{ order.poNumber || order.requestId }} — {{ order.supplierName }} ({{ order.items.length }} items)
-                      </option>
-                    }
-                  </select>
-                  <small class="field-help">Only orders in 'ordered' or 'partially-received' status are eligible.</small>
-                </div>
-                @if (selectedPurchaseOrder) {
-                  <div class="form-group">
-                    <label class="field-label">OUTSTANDING ORDER LINE *</label>
-                    <select class="form-select" [value]="selectedPurchaseLine?.lineId || ''" (change)="selectPurchaseLine($any($event.target).value)">
-                      <option value="">Select the item line being received</option>
-                      @for (line of availablePoLines; track line) {
-                        <option [value]="line.lineId">
-                          {{ line.sku }} — {{ line.name }} ({{ outstanding(line) }} {{ line.unit || 'units' }} outstanding)
-                        </option>
-                      }
-                    </select>
-                    @if (availablePoLines.length === 0) {
-                      <small class="field-help">No remaining quantity left to receive on this PO.</small>
-                    }
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="form-group">
-                <label class="field-label">APPROVED EMERGENCY AUTHORIZATION *</label>
-                <select class="form-select" [value]="selectedAuthorization?._id || ''" (change)="selectAuthorizationById($any($event.target).value)">
-                  <option value="">Select an approved emergency authorization</option>
-                  @for (auth of authorizations; track auth) {
-                    <option [value]="auth._id">
-                      {{ auth.authorizationNumber }} — {{ auth.supplierName }} ({{ reasonLabel(auth.nonPoReason) }})
-                    </option>
-                  }
-                </select>
-                <small class="field-help">Emergency stock can only be posted after Manager approval.</small>
-              </div>
-            }
-            @if (selectedItem) {
-              <div class="item-summary-card animate-fade">
-                <div class="summary-header">
-                  <div class="summary-badge">ITEM VERIFICATION</div>
-                  <div class="summary-supplier">
-                    <lucide-angular name="truck" [size]="14"></lucide-angular>
-                    <span>{{ selectedPurchaseOrder?.supplierName || selectedAuthorization?.supplierName || '—' }}</span>
-                  </div>
-                </div>
-                <div class="summary-grid">
-                  <div class="summary-col"><span class="label">Item Name</span><strong class="val">{{ selectedItem.name }}</strong></div>
-                  <div class="summary-col"><span class="label">SKU / Code</span><strong class="val sku-badge">{{ selectedItem.sku }}</strong></div>
-                  <div class="summary-col"><span class="label">Unit Cost</span><strong class="val price">LKR {{ selectedUnitCost | number:'1.2-2' }}</strong></div>
-                  <div class="summary-col"><span class="label">Available to Receive</span><strong class="val highlight-badge">{{ remainingQuantity }} {{ selectedItem.unit }}</strong></div>
-                </div>
-              </div>
-            }
+      <div class="stepper-nav" aria-label="Goods received note steps">
+        <button type="button" class="step-tab" [class.active]="currentStep === 1" [class.completed]="currentStep > 1" [attr.aria-current]="currentStep === 1 ? 'step' : null" (click)="setStep(1)">
+          <div class="step-circle">
+            <lucide-angular name="check" [size]="14" *ngIf="currentStep > 1"></lucide-angular>
+            <span *ngIf="currentStep <= 1">1</span>
           </div>
-        }
-        <!-- Step 2: Document Details -->
-        @if (currentStep === 2) {
-          <div class="step-content animate-fade" formGroupName="source">
-            <div class="step-intro">
-              <h3>Supplier Documents & Receipt Details</h3>
-              <p class="step-desc">Enter the supplier delivery note or invoice details to attach to this GRN.</p>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="field-label">SOURCE DOCUMENT NUMBER *</label>
-                <div class="input-icon-wrap">
-                  <lucide-angular name="file-text" [size]="16" class="input-icon"></lucide-angular>
-                  <input class="form-input" formControlName="sourceDocumentNumber" placeholder="e.g. DN-2026-8890 or INV-1045" />
-                </div>
-                <small class="field-help">Delivery Note, Supplier Waybill, or Invoice reference.</small>
-              </div>
-              <div class="form-group">
-                <label class="field-label">SUPPLIER INVOICE NUMBER</label>
-                <div class="input-icon-wrap">
-                  <lucide-angular name="dollar-sign" [size]="16" class="input-icon"></lucide-angular>
-                  <input class="form-input" formControlName="invoiceNumber" placeholder="e.g. INV-2026-1045 (optional)" />
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="field-label">RECEIVED DATE *</label>
-                <div class="input-icon-wrap">
-                  <lucide-angular name="calendar" [size]="16" class="input-icon"></lucide-angular>
-                  <input type="date" class="form-input" formControlName="receivedDate" />
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="field-label">CONDITION UPON RECEIPT *</label>
-                <select class="form-select" formControlName="condition">
-                  <option value="Good">Good — Complete & Pristine</option>
-                  <option value="Damaged">Damaged — Physical Damage</option>
-                  <option value="Incomplete">Incomplete — Missing Pieces</option>
-                </select>
-              </div>
-              <div class="form-group full-span">
-                <label class="field-label">SUPPORTING DOCUMENT URL</label>
-                <input class="form-input" formControlName="supportingDocumentUrl" placeholder="https://... Cloud scan or document attachment link (optional)" />
-              </div>
-            </div>
+          <div class="step-meta"><span class="step-title">{{ isNonPoCreate ? 'Item & Cost' : 'Receipt Source' }}</span><span class="step-sub">{{ isNonPoCreate ? 'Product, price & count' : 'PO / Authorization' }}</span></div>
+        </button>
+        <div class="step-divider" [class.active]="currentStep > 1"></div>
+        <button type="button" class="step-tab" [class.active]="currentStep === 2" [class.completed]="currentStep > 2" [attr.aria-current]="currentStep === 2 ? 'step' : null" (click)="setStep(2)">
+          <div class="step-circle">
+            <lucide-angular name="check" [size]="14" *ngIf="currentStep > 2"></lucide-angular>
+            <span *ngIf="currentStep <= 2">2</span>
           </div>
-        }
-        <!-- Step 3: Stock Placement -->
-        @if (currentStep === 3) {
-          <div class="step-content animate-fade" formGroupName="stock">
-            <div class="step-intro">
-              <h3>Stock Placement & Location</h3>
-              <p class="step-desc">Separate accepted stock from damaged and missing units before posting.</p>
-            </div>
-            @if (selectedReplacement) {
-              <div class="replacement-notice">
-                Replacement receipt for {{ selectedReplacement.discrepancyId }} — {{ selectedReplacement.outstandingQuantity }} {{ selectedReplacement.unit }} outstanding.
-              </div>
-            }
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="field-label">EXPECTED DELIVERY QUANTITY *</label>
-                <input type="number" min="1" [max]="remainingQuantity" step="1" class="form-input highlight-input" formControlName="quantity" placeholder="Enter quantity" />
-                <small class="field-help">Maximum outstanding: {{ remainingQuantity }} {{ selectedItem?.unit || 'units' }}.</small>
-              </div>
-              <div class="form-group">
-                <label class="field-label">UNIT OF MEASURE</label>
-                <input class="form-input readonly-input" [value]="selectedItem?.unit || '—'" readonly />
-              </div>
-              <div class="form-group">
-                <label class="field-label">ACCEPTED QUANTITY *</label>
-                <input type="number" min="0" step="1" class="form-input disposition-accepted" formControlName="acceptedQuantity" />
-                <small class="field-help">Only accepted units increase available stock.</small>
-              </div>
-              <div class="form-group">
-                <label class="field-label">DAMAGED QUANTITY *</label>
-                <input type="number" min="0" step="1" class="form-input disposition-damaged" formControlName="damagedQuantity" />
-                <small class="field-help">Damaged units are placed in quarantine.</small>
-              </div>
-              <div class="form-group">
-                <label class="field-label">MISSING QUANTITY *</label>
-                <input type="number" min="0" step="1" class="form-input disposition-missing" formControlName="missingQuantity" />
-                <small class="field-help">Missing units remain outstanding from the supplier.</small>
-              </div>
-              <div class="form-group breakdown-status" [class.invalid]="!receiptBreakdownValid">
-                <label class="field-label">DISPOSITION CHECK</label>
-                <span>{{ acceptedQuantity + damagedQuantity + missingQuantity }} / {{ selectedQuantity }} allocated</span>
-                @if (!receiptBreakdownValid) {
-                  <small class="field-help">The breakdown must equal the expected quantity and match the selected condition.</small>
-                }
-              </div>
-              <div class="form-group">
-                <label class="field-label">WAREHOUSE *</label>
-                <div class="input-icon-wrap">
-                  <lucide-angular name="box" [size]="16" class="input-icon"></lucide-angular>
-                  <select class="form-select" formControlName="location" (change)="onWarehouseChange()">
-                    <option value="" disabled>Select a warehouse</option>
-                    @for (location of locations; track location) {
-                      <option [value]="location.warehouse">{{ location.warehouse }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="field-label">PLACEMENT AREA *</label>
-                <div class="input-icon-wrap">
-                  <lucide-angular name="layout-grid" [size]="16" class="input-icon"></lucide-angular>
-                  <select class="form-select" formControlName="binLocation" [attr.disabled]="!receiptForm.get('stock.location')?.value ? true : null">
-                    <option value="" disabled>Select a placement area</option>
-                    @for (area of availablePlacementAreas; track area) {
-                      <option [value]="area">{{ area }}</option>
-                    }
-                  </select>
-                </div>
-                @if (receiptForm.get('stock')?.hasError('storageLocation')) {
-                  <small class="field-help">Choose an area in the selected warehouse.</small>
-                }
-              </div>
-              @if (selectedItem?.isSerialized && acceptedQuantity > 0) {
-                <div class="form-group full-span serials-section">
-                  <div class="serials-header">
-                    <label class="field-label">ACCEPTED SERIAL NUMBERS ({{ acceptedQuantity }} REQUIRED) *</label>
-                    <span class="serials-tip">These serials become available stock</span>
-                  </div>
-                  <div formArrayName="serialNumbers" class="serials-grid">
-                    @for (control of serialNumbersControls; track control; let i = $index) {
-                      <div class="serial-item">
-                        <span class="serial-idx">#{{ i + 1 }}</span>
-                        <input class="form-input serial-input" [formControlName]="i" placeholder="Serial No. {{ i + 1 }}" />
-                      </div>
-                    }
-                  </div>
-                </div>
-              }
-              @if (selectedItem?.isSerialized && damagedQuantity > 0) {
-                <div class="form-group full-span serials-section damaged-serials">
-                  <div class="serials-header">
-                    <label class="field-label">DAMAGED SERIAL NUMBERS ({{ damagedQuantity }} REQUIRED) *</label>
-                    <span class="serials-tip">These serials are recorded in quarantine only</span>
-                  </div>
-                  <div formArrayName="damagedSerialNumbers" class="serials-grid">
-                    @for (control of damagedSerialNumbersControls; track control; let i = $index) {
-                      <div class="serial-item">
-                        <span class="serial-idx">#{{ i + 1 }}</span>
-                        <input class="form-input serial-input" [formControlName]="i" placeholder="Damaged serial {{ i + 1 }}" />
-                      </div>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-            @if (selectedItem) {
-              <div class="receipt-calculation-card animate-fade">
-                <div class="calc-header">
-                  <h4>GRN Valuation Summary</h4>
-                  <span class="calc-badge">{{ receiptMode === 'PO' ? 'PURCHASE ORDER' : 'EMERGENCY AUTH' }}</span>
-                </div>
-                <div class="calc-grid">
-                  <div class="calc-row">
-                    <span class="label">Workflow Reference:</span>
-                    <span class="value">{{ receiptMode === 'PO' ? (selectedPurchaseOrder?.poNumber || selectedPurchaseOrder?.requestId) : selectedAuthorization?.authorizationNumber }}</span>
-                  </div>
-                  <div class="calc-row">
-                    <span class="label">Source Document:</span>
-                    <span class="value">{{ receiptForm.get('source.sourceDocumentNumber')?.value || '—' }}</span>
-                  </div>
-                  <div class="calc-row">
-                    <span class="label">Item & SKU:</span>
-                    <span class="value">{{ selectedItem.name }} ({{ selectedItem.sku }})</span>
-                  </div>
-                  <div class="calc-row">
-                    <span class="label">Disposition:</span>
-                    <span class="value highlight">{{ acceptedQuantity }} accepted · {{ damagedQuantity }} damaged · {{ missingQuantity }} missing</span>
-                  </div>
-                  <div class="calc-row total-row">
-                    <span class="label">Accepted Stock Value:</span>
-                    <span class="value total-price">LKR {{ estimatedTotal | number:'1.2-2' }}</span>
-                  </div>
-                  @if (disputedTotal > 0) {
-                    <div class="calc-row">
-                      <span class="label">Supplier Disputed Value:</span>
-                      <span class="value discrepancy-value">LKR {{ disputedTotal | number:'1.2-2' }}</span>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        }
-        <!-- Stepper Controls Footer -->
-        <div class="grn-footer">
-          @if (currentStep > 1) {
-            <button type="button" class="btn-back im-btn im-btn--secondary" (click)="prevStep()">
-              <lucide-angular name="arrow-left" [size]="16"></lucide-angular>
-              <span>Previous Step</span>
-            </button>
-          }
-          <div class="spacer"></div>
-          <button type="button" class="btn-primary im-btn im-btn--primary" [disabled]="isSubmitting" (click)="nextStep()">
-            @if (!isSubmitting) {
-              <span>{{ currentStep === 3 ? 'Post GRN & Update Stock' : 'Continue' }}</span>
-            }
-            @if (isSubmitting) {
-              <span>Posting GRN...</span>
-            }
-            @if (!isSubmitting && currentStep < 3) {
-              <lucide-angular name="chevron-right" [size]="16"></lucide-angular>
-            }
-            @if (!isSubmitting && currentStep === 3) {
-              <lucide-angular name="check" [size]="16"></lucide-angular>
-            }
-          </button>
-        </div>
-      </form>
+          <div class="step-meta"><span class="step-title">{{ isNonPoCreate ? 'Justification' : 'Documents' }}</span><span class="step-sub">{{ isNonPoCreate ? 'Reason & Reference' : 'Invoice & Details' }}</span></div>
+        </button>
+        <div class="step-divider" [class.active]="currentStep > 2"></div>
+        <button type="button" class="step-tab" [class.active]="currentStep === 3" [attr.aria-current]="currentStep === 3 ? 'step' : null" (click)="setStep(3)">
+          <div class="step-circle"><span>3</span></div>
+          <div class="step-meta"><span class="step-title">{{ isNonPoCreate ? 'Review' : 'Placement' }}</span><span class="step-sub">{{ isNonPoCreate ? 'Confirm & Submit' : 'Quantity & Storage' }}</span></div>
+        </button>
+      </div>
     </div>
-  }
 
-  @if (!loading && !loadError) {
-    <section class="authorization-section content-card" aria-labelledby="authorization-queue-title">
-      <div class="section-top-bar">
-        <div class="section-title">
-          <h2 id="authorization-queue-title">Non-PO Authorization Queue</h2>
-          <p class="subtitle">Track authorization, receiving, and Finance reconciliation status.</p>
+    <!-- Form Content -->
+    <form [formGroup]="receiptForm" (ngSubmit)="nextStep()" class="grn-body">
+      <!-- Step 1: Receipt Source -->
+      <div class="step-content animate-fade" *ngIf="currentStep === 1">
+        <div class="step-intro">
+          <h3>{{ isNonPoCreate ? 'Select the Item Being Sourced' : 'Select Purchase or Authorization Source' }}</h3>
+          <p class="step-desc">{{ isNonPoCreate ? 'Pick the catalog item and enter the unit price and count for this Non-PO request.' : 'Choose the approved workflow record that authorizes this incoming shipment.' }}</p>
         </div>
-        <div class="filter-pills" aria-label="Authorization status filters">
-          <button type="button" class="pill-btn" [class.active]="authorizationStatus === 'all'" [attr.aria-pressed]="authorizationStatus === 'all'" (click)="authorizationStatus = 'all'">All</button>
-          <button type="button" class="pill-btn" [class.active]="authorizationStatus === 'pending'" [attr.aria-pressed]="authorizationStatus === 'pending'" (click)="authorizationStatus = 'pending'">Awaiting Manager</button>
-          <button type="button" class="pill-btn" [class.active]="authorizationStatus === 'ready'" [attr.aria-pressed]="authorizationStatus === 'ready'" (click)="authorizationStatus = 'ready'">Ready to Receive</button>
-          <button type="button" class="pill-btn" [class.active]="authorizationStatus === 'completed'" [attr.aria-pressed]="authorizationStatus === 'completed'" (click)="authorizationStatus = 'completed'">Completed</button>
-          <button type="button" class="pill-btn" [class.active]="authorizationStatus === 'rejected'" [attr.aria-pressed]="authorizationStatus === 'rejected'" (click)="authorizationStatus = 'rejected'">Rejected</button>
-        </div>
-      </div>
-      <div class="alx-table-container" role="region" aria-label="Non-PO receipt authorizations" tabindex="0">
-        @if (filteredAuthorizationQueue.length > 0) {
-          <table class="authorization-table alx-table alx-table--medium alx-table--fixed">
-            <thead>
-              <tr>
-                <th>Authorization</th>
-                <th>Item</th>
-                <th>Reason</th>
-                <th>Received</th>
-                <th>Approval</th>
-                <th>Finance</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (authorization of filteredAuthorizationQueue; track authorization) {
-                <tr>
-                  <td class="sku-cell">{{ authorization.authorizationNumber }}</td>
-                  <td class="name-cell">{{ authorizationItemName(authorization) }}</td>
-                  <td>{{ reasonLabel(authorization.nonPoReason) }}</td>
-                  <td class="num-cell">{{ authorization.receivedQuantity }} / {{ authorization.authorizedQuantity }}</td>
-                  <td><span class="queue-status" [ngClass]="authorization.status">{{ authorizationStatusLabel(authorization.status) }}</span></td>
-                  <td><span class="queue-status" [ngClass]="authorization.financeReviewStatus">{{ authorization.financeReviewStatus | titlecase }}</span></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-        @if (filteredAuthorizationQueue.length === 0) {
-          <div class="empty-results">
-            <lucide-angular name="clipboard-list" [size]="40" class="empty-icon"></lucide-angular>
-            <p>No authorizations match this workflow stage.</p>
-          </div>
-        }
-      </div>
-    </section>
-  }
 
-  @if (!loading && !loadError) {
-    <section class="discrepancy-section content-card" aria-labelledby="supplier-discrepancies-title">
-      <div class="section-top-bar">
-        <div class="section-title">
-          <h2 id="supplier-discrepancies-title">Supplier Discrepancies</h2>
-          <p class="subtitle">Damaged and missing units remain outstanding until accepted replacements arrive.</p>
-        </div>
-        <div class="filter-pills" aria-label="Supplier discrepancy filters">
-          <button type="button" class="pill-btn" [class.active]="discrepancyFilter === 'active'" [attr.aria-pressed]="discrepancyFilter === 'active'" (click)="discrepancyFilter = 'active'">Active</button>
-          <button type="button" class="pill-btn" [class.active]="discrepancyFilter === 'resolved'" [attr.aria-pressed]="discrepancyFilter === 'resolved'" (click)="discrepancyFilter = 'resolved'">Resolved</button>
-          <button type="button" class="pill-btn" [class.active]="discrepancyFilter === 'all'" [attr.aria-pressed]="discrepancyFilter === 'all'" (click)="discrepancyFilter = 'all'">All</button>
-        </div>
-      </div>
-      <div class="alx-table-container" role="region" aria-label="Supplier receipt discrepancies" tabindex="0">
-        @if (filteredDiscrepancies.length > 0) {
-          <table class="authorization-table alx-table alx-table--medium alx-table--fixed">
-            <thead>
-              <tr>
-                <th>Discrepancy</th>
-                <th>Item / Supplier</th>
-                <th>Damaged</th>
-                <th>Missing</th>
-                <th>Outstanding</th>
-                <th>Disputed Value</th>
-                <th>Status / Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (discrepancy of filteredDiscrepancies; track discrepancy) {
-                <tr>
-                  <td class="sku-cell">{{ discrepancy.discrepancyId }}</td>
-                  <td class="name-cell">{{ discrepancy.itemName }}<small>{{ discrepancy.supplierName }}</small></td>
-                  <td class="num-cell">{{ discrepancy.damagedQuantity }}</td>
-                  <td class="num-cell">{{ discrepancy.missingQuantity }}</td>
-                  <td class="num-cell">{{ discrepancy.outstandingQuantity }} {{ discrepancy.unit }}</td>
-                  <td class="num-cell">LKR {{ discrepancy.disputedValue | number:'1.2-2' }}</td>
-                  <td>
-                    <span class="queue-status" [ngClass]="discrepancy.status">{{ discrepancy.status | titlecase }}</span>
-                    @if (discrepancy.outstandingQuantity > 0 && discrepancy.status !== 'waived') {
-                      <button type="button" class="im-btn im-btn--secondary im-btn--compact replacement-btn"
-                      (click)="startReplacement(discrepancy)">Receive replacement</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-        @if (filteredDiscrepancies.length === 0) {
-          <div class="empty-results">
-            <lucide-angular name="circle-check" [size]="40" class="empty-icon"></lucide-angular>
-            <p>No supplier discrepancies match this filter.</p>
+        <div class="mode-selector-wrapper">
+          <label class="field-label">RECEIPT WORKFLOW TYPE *</label>
+          <div class="segmented-control">
+            <button type="button" class="segment-btn" [class.active]="receiptMode === 'PO'" [attr.aria-pressed]="receiptMode === 'PO'" (click)="setReceiptMode('PO')">
+              <lucide-angular name="shopping-bag" [size]="16"></lucide-angular>
+              <span>Normal Issued Purchase Order (PO)</span>
+            </button>
+            <button type="button" class="segment-btn" [class.active]="receiptMode === 'NON_PO'" [attr.aria-pressed]="receiptMode === 'NON_PO'" (click)="setReceiptMode('NON_PO')">
+              <lucide-angular name="shield-check" [size]="16"></lucide-angular>
+              <span>Emergency / Non-PO</span>
+            </button>
           </div>
-        }
+        </div>
+
+        <div class="mode-selector-wrapper" *ngIf="receiptMode === 'NON_PO'">
+          <label class="field-label">NON-PO ACTION *</label>
+          <div class="segmented-control">
+            <button type="button" class="segment-btn" [class.active]="nonPoAction === 'create'" [attr.aria-pressed]="nonPoAction === 'create'" (click)="setNonPoAction('create')">
+              <lucide-angular name="plus" [size]="16"></lucide-angular>
+              <span>New Non-PO Request</span>
+            </button>
+            <button type="button" class="segment-btn" [class.active]="nonPoAction === 'receive'" [attr.aria-pressed]="nonPoAction === 'receive'" (click)="setNonPoAction('receive')">
+              <lucide-angular name="package-check" [size]="16"></lucide-angular>
+              <span>Receive Approved Request</span>
+            </button>
+          </div>
+        </div>
+
+        <ng-container *ngIf="receiptMode === 'PO'">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="field-label">ISSUED PURCHASE ORDER *</label>
+              <select class="form-select" [value]="selectedPurchaseOrder?._id || ''" (change)="selectPurchaseOrder($any($event.target).value)">
+                <option value="">Select an issued purchase order</option>
+                <option *ngFor="let order of purchaseOrders" [value]="order._id">
+                  {{ order.poNumber || order.requestId }} — {{ order.supplierName }} ({{ order.items.length }} items)
+                </option>
+              </select>
+              <small class="field-help">Only orders in 'ordered' or 'partially-received' status are eligible.</small>
+            </div>
+            <div class="form-group" *ngIf="selectedPurchaseOrder">
+              <label class="field-label">OUTSTANDING ORDER LINE *</label>
+              <select class="form-select" [value]="selectedPurchaseLine?.lineId || ''" (change)="selectPurchaseLine($any($event.target).value)">
+                <option value="">Select the item line being received</option>
+                <option *ngFor="let line of availablePoLines" [value]="line.lineId">
+                  {{ line.sku }} — {{ line.name }} ({{ outstanding(line) }} {{ line.unit || 'units' }} outstanding)
+                </option>
+              </select>
+              <small class="field-help" *ngIf="availablePoLines.length === 0">No remaining quantity left to receive on this PO.</small>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="receiptMode === 'NON_PO' && nonPoAction === 'receive'">
+          <div class="form-group">
+            <label class="field-label">APPROVED EMERGENCY AUTHORIZATION *</label>
+            <select class="form-select" [value]="selectedAuthorization?._id || ''" (change)="selectAuthorizationById($any($event.target).value)">
+              <option value="">Select an approved emergency authorization</option>
+              <option *ngFor="let auth of authorizations" [value]="auth._id">
+                {{ auth.authorizationNumber }} — {{ auth.supplierName }} ({{ reasonLabel(auth.nonPoReason) }})
+              </option>
+            </select>
+            <small class="field-help">Only Manager-approved Non-PO requests can be received.</small>
+          </div>
+        </ng-container>
+
+        <div class="form-grid" *ngIf="isNonPoCreate" [formGroup]="nonPoRequestForm">
+          <ng-container formGroupName="item">
+            <div class="form-group">
+              <label class="field-label">PRODUCT *</label>
+              <div class="product-picker">
+                <div class="input-icon-wrap">
+                  <lucide-angular name="search" [size]="16" class="input-icon"></lucide-angular>
+                  <input
+                    type="text"
+                    class="form-input product-search-input"
+                    [ngModelOptions]="{ standalone: true }"
+                    [(ngModel)]="productSearchQuery"
+                    (input)="filterProducts()"
+                    (focus)="onProductInputFocus()"
+                    (blur)="onProductInputBlur()"
+                    placeholder="Search catalog by name or SKU..."
+                    autocomplete="off"
+                    aria-label="Search catalog items"
+                    aria-autocomplete="list"
+                    [attr.aria-expanded]="showProductDropdown" />
+                  <button type="button" class="btn-clear-selection" *ngIf="nonPoRequestForm.get('item.inventoryId')?.value" (click)="clearProductSelection()" aria-label="Clear selected product" title="Clear selection">
+                    <lucide-angular name="x" [size]="14"></lucide-angular>
+                  </button>
+                </div>
+                <div class="product-dropdown animate-fade" *ngIf="showProductDropdown">
+                  <div class="product-dropdown-item" *ngFor="let item of filteredProducts" (mousedown)="selectProduct(item)">
+                    <div class="product-dropdown-info">
+                      <span class="product-dropdown-name">{{ item.name }}</span>
+                      <span class="product-dropdown-sku">{{ item.sku }} · {{ item.itemClass || 'Unclassified' }}</span>
+                    </div>
+                    <span class="product-dropdown-avail">Avail: {{ item.available }}</span>
+                  </div>
+                  <div class="product-dropdown-item product-dropdown-empty" *ngIf="filteredProducts.length === 0">
+                    <span>No catalog items found</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label">UNIT PRICE (LKR) *</label>
+              <input type="number" min="0" step="0.01" class="form-input" formControlName="unitCost" placeholder="Enter unit price" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">COUNT (QUANTITY) *</label>
+              <input type="number" min="1" step="1" class="form-input highlight-input" formControlName="authorizedQuantity" placeholder="Enter quantity" />
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="item-summary-card animate-fade" *ngIf="selectedItem">
+          <div class="summary-header">
+            <div class="summary-badge">ITEM VERIFICATION</div>
+            <div class="summary-supplier" *ngIf="!isNonPoCreate">
+              <lucide-angular name="truck" [size]="14"></lucide-angular>
+              <span>{{ selectedPurchaseOrder?.supplierName || selectedAuthorization?.supplierName || '—' }}</span>
+            </div>
+          </div>
+          <div class="summary-grid">
+            <div class="summary-col"><span class="label">Item Name</span><strong class="val">{{ selectedItem.name }}</strong></div>
+            <div class="summary-col"><span class="label">SKU / Code</span><strong class="val sku-badge">{{ selectedItem.sku }}</strong></div>
+            <div class="summary-col"><span class="label">Unit Cost</span><strong class="val price">LKR {{ selectedUnitCost | number:'1.2-2' }}</strong></div>
+            <div class="summary-col"><span class="label">{{ isNonPoCreate ? 'Requested Quantity' : 'Available to Receive' }}</span><strong class="val highlight-badge">{{ remainingQuantity }} {{ selectedItem.unit }}</strong></div>
+          </div>
+        </div>
       </div>
-    </section>
-  }
+
+      <!-- Step 2: Documents / Justification -->
+      <div class="step-content animate-fade" formGroupName="source" *ngIf="currentStep === 2 && !isNonPoCreate">
+        <div class="step-intro">
+          <h3>Supplier Documents & Receipt Details</h3>
+          <p class="step-desc">Enter the supplier delivery note or invoice details to attach to this GRN.</p>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label">SOURCE DOCUMENT NUMBER *</label>
+            <div class="input-icon-wrap">
+              <lucide-angular name="file-text" [size]="16" class="input-icon"></lucide-angular>
+              <input class="form-input" formControlName="sourceDocumentNumber" placeholder="e.g. DN-2026-8890 or INV-1045" />
+            </div>
+            <small class="field-help">Delivery Note, Supplier Waybill, or Invoice reference.</small>
+          </div>
+          <div class="form-group">
+            <label class="field-label">SUPPLIER INVOICE NUMBER</label>
+            <div class="input-icon-wrap">
+              <lucide-angular name="dollar-sign" [size]="16" class="input-icon"></lucide-angular>
+              <input class="form-input" formControlName="invoiceNumber" placeholder="e.g. INV-2026-1045 (optional)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label">RECEIVED DATE *</label>
+            <div class="input-icon-wrap">
+              <lucide-angular name="calendar" [size]="16" class="input-icon"></lucide-angular>
+              <input type="date" class="form-input" formControlName="receivedDate" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label">CONDITION UPON RECEIPT *</label>
+            <select class="form-select" formControlName="condition">
+              <option value="Good">Good — Complete & Pristine</option>
+              <option value="Damaged">Damaged — Physical Damage</option>
+              <option value="Incomplete">Incomplete — Missing Pieces</option>
+            </select>
+          </div>
+          <div class="form-group full-span">
+            <label class="field-label">SUPPORTING DOCUMENT URL</label>
+            <input class="form-input" formControlName="supportingDocumentUrl" placeholder="https://... Cloud scan or document attachment link (optional)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="step-content animate-fade" *ngIf="currentStep === 2 && isNonPoCreate" [formGroup]="nonPoRequestForm">
+        <div class="step-intro">
+          <h3>Justify the Non-PO Request</h3>
+          <p class="step-desc">This is submitted to your Manager for approval before it can be received.</p>
+        </div>
+        <div class="form-grid" formGroupName="documents">
+          <div class="form-group">
+            <label class="field-label">SUPPLIER *</label>
+            <select class="form-select" formControlName="supplierId">
+              <option value="">Select a supplier</option>
+              <option *ngFor="let supplier of suppliers" [value]="supplier._id">{{ supplier.name }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label">NON-PO REASON *</label>
+            <select class="form-select" formControlName="nonPoReason">
+              <option value="">Select a reason</option>
+              <option *ngFor="let reason of nonPoReasonKeys" [value]="reason">{{ nonPoReasonLabels[reason] }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label">SOURCE DOCUMENT NUMBER *</label>
+            <input class="form-input" formControlName="sourceDocumentNumber" placeholder="e.g. DN-2026-8890 or INV-1045" />
+          </div>
+          <div class="form-group full-span">
+            <label class="field-label">EXPLANATION *</label>
+            <input class="form-input" formControlName="explanation" placeholder="Why this item is being sourced outside a PO" />
+          </div>
+          <div class="form-group full-span">
+            <label class="field-label">SUPPORTING DOCUMENT URL</label>
+            <input class="form-input" formControlName="supportingDocumentUrl" placeholder="https://... (optional)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Review & Submit (Non-PO create) -->
+      <div class="step-content animate-fade" *ngIf="currentStep === 3 && isNonPoCreate">
+        <div class="step-intro">
+          <h3>Review & Submit for Manager Approval</h3>
+          <p class="step-desc">Confirm the details below. This request will be sent to your Manager for approval.</p>
+        </div>
+        <div class="receipt-calculation-card animate-fade" *ngIf="selectedItem">
+          <div class="calc-header">
+            <h4>Non-PO Request Summary</h4>
+            <span class="calc-badge">EMERGENCY AUTH</span>
+          </div>
+          <div class="calc-grid">
+            <div class="calc-row"><span class="label">Item & SKU:</span><span class="value">{{ selectedItem.name }} ({{ selectedItem.sku }})</span></div>
+            <div class="calc-row"><span class="label">Quantity:</span><span class="value highlight">{{ nonPoRequestQuantity }} {{ selectedItem.unit }}</span></div>
+            <div class="calc-row"><span class="label">Unit Price:</span><span class="value">LKR {{ selectedUnitCost | number:'1.2-2' }}</span></div>
+            <div class="calc-row total-row"><span class="label">Estimated Total:</span><span class="value total-price">LKR {{ nonPoRequestTotal | number:'1.2-2' }}</span></div>
+            <div class="calc-row"><span class="label">Reason:</span><span class="value">{{ reasonLabel(nonPoRequestForm.get('documents.nonPoReason')?.value) }}</span></div>
+            <div class="calc-row"><span class="label">Source Document:</span><span class="value">{{ nonPoRequestForm.get('documents.sourceDocumentNumber')?.value || '—' }}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Stock Placement -->
+      <div class="step-content animate-fade" formGroupName="stock" *ngIf="currentStep === 3 && !isNonPoCreate">
+        <div class="step-intro">
+          <h3>Stock Placement & Location</h3>
+          <p class="step-desc">Separate accepted stock from damaged and missing units before posting.</p>
+        </div>
+        <div class="replacement-notice" *ngIf="selectedReplacement">
+          Replacement receipt for {{ selectedReplacement.discrepancyId }} — {{ selectedReplacement.outstandingQuantity }} {{ selectedReplacement.unit }} outstanding.
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label">EXPECTED DELIVERY QUANTITY *</label>
+            <input type="number" min="1" [max]="remainingQuantity" step="1" class="form-input highlight-input" formControlName="quantity" placeholder="Enter quantity" />
+            <small class="field-help">Maximum outstanding: {{ remainingQuantity }} {{ selectedItem?.unit || 'units' }}.</small>
+          </div>
+          <div class="form-group">
+            <label class="field-label">UNIT OF MEASURE</label>
+            <input class="form-input readonly-input" [value]="selectedItem?.unit || '—'" readonly />
+          </div>
+          <div class="form-group">
+            <label class="field-label">ACCEPTED QUANTITY *</label>
+            <input type="number" min="0" step="1" class="form-input disposition-accepted" formControlName="acceptedQuantity" />
+            <small class="field-help">Only accepted units increase available stock.</small>
+          </div>
+          <div class="form-group">
+            <label class="field-label">DAMAGED QUANTITY *</label>
+            <input type="number" min="0" step="1" class="form-input disposition-damaged" formControlName="damagedQuantity" />
+            <small class="field-help">Damaged units are placed in quarantine.</small>
+          </div>
+          <div class="form-group">
+            <label class="field-label">MISSING QUANTITY *</label>
+            <input type="number" min="0" step="1" class="form-input disposition-missing" formControlName="missingQuantity" />
+            <small class="field-help">Missing units remain outstanding from the supplier.</small>
+          </div>
+          <div class="form-group breakdown-status" [class.invalid]="!receiptBreakdownValid">
+            <label class="field-label">DISPOSITION CHECK</label>
+            <span>{{ acceptedQuantity + damagedQuantity + missingQuantity }} / {{ selectedQuantity }} allocated</span>
+            <small class="field-help" *ngIf="!receiptBreakdownValid">The breakdown must equal the expected quantity and match the selected condition.</small>
+          </div>
+          <div class="form-group">
+            <label class="field-label">WAREHOUSE *</label>
+            <div class="input-icon-wrap">
+              <lucide-angular name="box" [size]="16" class="input-icon"></lucide-angular>
+              <select class="form-select" formControlName="location" (change)="onWarehouseChange()">
+                <option value="" disabled>Select a warehouse</option>
+                <option *ngFor="let location of locations" [value]="location.warehouse">{{ warehouseLabel(location) }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label">RACK *</label>
+            <div class="input-icon-wrap">
+              <lucide-angular name="layout-grid" [size]="16" class="input-icon"></lucide-angular>
+              <select class="form-select" formControlName="rackTag" (change)="onRackChange()" [attr.disabled]="!receiptForm.get('stock.location')?.value ? true : null">
+                <option value="" disabled>Select a rack</option>
+                <option *ngFor="let rack of availableRacks" [value]="rack.rackTag">{{ rack.rackTag }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label">BIN LOCATION *</label>
+            <div class="input-icon-wrap">
+              <lucide-angular name="box" [size]="16" class="input-icon"></lucide-angular>
+              <select class="form-select" formControlName="binLocation" [attr.disabled]="!receiptForm.get('stock.rackTag')?.value ? true : null">
+                <option value="" disabled>Select a bin</option>
+                <option *ngFor="let bin of availableBins" [value]="bin">{{ bin }}</option>
+              </select>
+            </div>
+            <small class="field-help" *ngIf="receiptForm.get('stock')?.hasError('storageLocation')">Choose a warehouse, rack and bin for this stock.</small>
+          </div>
+          <div class="form-group full-span serials-section" *ngIf="selectedItem?.isSerialized && acceptedQuantity > 0">
+            <div class="serials-header">
+              <label class="field-label">ACCEPTED SERIAL NUMBERS ({{ acceptedQuantity }} REQUIRED) *</label>
+              <span class="serials-tip">These serials become available stock</span>
+            </div>
+            <div formArrayName="serialNumbers" class="serials-grid">
+              <div class="serial-item" *ngFor="let control of serialNumbersControls; let i = index">
+                <span class="serial-idx">#{{ i + 1 }}</span>
+                <input class="form-input serial-input" [formControlName]="i" placeholder="Serial No. {{ i + 1 }}" />
+              </div>
+            </div>
+          </div>
+          <div class="form-group full-span serials-section damaged-serials" *ngIf="selectedItem?.isSerialized && damagedQuantity > 0">
+            <div class="serials-header">
+              <label class="field-label">DAMAGED SERIAL NUMBERS ({{ damagedQuantity }} REQUIRED) *</label>
+              <span class="serials-tip">These serials are recorded in quarantine only</span>
+            </div>
+            <div formArrayName="damagedSerialNumbers" class="serials-grid">
+              <div class="serial-item" *ngFor="let control of damagedSerialNumbersControls; let i = index">
+                <span class="serial-idx">#{{ i + 1 }}</span>
+                <input class="form-input serial-input" [formControlName]="i" placeholder="Damaged serial {{ i + 1 }}" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="receipt-calculation-card animate-fade" *ngIf="selectedItem">
+          <div class="calc-header">
+            <h4>GRN Valuation Summary</h4>
+            <span class="calc-badge">{{ receiptMode === 'PO' ? 'PURCHASE ORDER' : 'EMERGENCY AUTH' }}</span>
+          </div>
+          <div class="calc-grid">
+            <div class="calc-row">
+              <span class="label">Workflow Reference:</span>
+              <span class="value">{{ receiptMode === 'PO' ? (selectedPurchaseOrder?.poNumber || selectedPurchaseOrder?.requestId) : selectedAuthorization?.authorizationNumber }}</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">Source Document:</span>
+              <span class="value">{{ receiptForm.get('source.sourceDocumentNumber')?.value || '—' }}</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">Item & SKU:</span>
+              <span class="value">{{ selectedItem.name }} ({{ selectedItem.sku }})</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">Disposition:</span>
+              <span class="value highlight">{{ acceptedQuantity }} accepted · {{ damagedQuantity }} damaged · {{ missingQuantity }} missing</span>
+            </div>
+            <div class="calc-row total-row">
+              <span class="label">Accepted Stock Value:</span>
+              <span class="value total-price">LKR {{ estimatedTotal | number:'1.2-2' }}</span>
+            </div>
+            <div class="calc-row" *ngIf="disputedTotal > 0">
+              <span class="label">Supplier Disputed Value:</span>
+              <span class="value discrepancy-value">LKR {{ disputedTotal | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stepper Controls Footer -->
+      <div class="grn-footer">
+        <button type="button" class="btn-back im-btn im-btn--secondary" *ngIf="currentStep > 1" (click)="prevStep()">
+          <lucide-angular name="arrow-left" [size]="16"></lucide-angular>
+          <span>Previous Step</span>
+        </button>
+        <div class="spacer"></div>
+        <button type="button" class="btn-primary im-btn im-btn--primary" [disabled]="isSubmitting" (click)="nextStep()">
+          <span *ngIf="!isSubmitting">{{ currentStep === 3 ? (isNonPoCreate ? 'Submit for Manager Approval' : 'Post GRN & Update Stock') : 'Continue' }}</span>
+          <span *ngIf="isSubmitting">{{ isNonPoCreate ? 'Submitting…' : 'Posting GRN...' }}</span>
+          <lucide-angular name="chevron-right" [size]="16" *ngIf="!isSubmitting && currentStep < 3"></lucide-angular>
+          <lucide-angular name="check" [size]="16" *ngIf="!isSubmitting && currentStep === 3"></lucide-angular>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <section class="discrepancy-section content-card" *ngIf="!loading && !loadError" aria-labelledby="supplier-discrepancies-title">
+    <div class="section-top-bar">
+      <div class="section-title">
+        <h2 id="supplier-discrepancies-title">Supplier Discrepancies</h2>
+        <p class="subtitle">Damaged and missing units remain outstanding until accepted replacements arrive.</p>
+      </div>
+      <div class="filter-pills" aria-label="Supplier discrepancy filters">
+        <button type="button" class="pill-btn" [class.active]="discrepancyFilter === 'active'" [attr.aria-pressed]="discrepancyFilter === 'active'" (click)="discrepancyFilter = 'active'">Active</button>
+        <button type="button" class="pill-btn" [class.active]="discrepancyFilter === 'resolved'" [attr.aria-pressed]="discrepancyFilter === 'resolved'" (click)="discrepancyFilter = 'resolved'">Resolved</button>
+        <button type="button" class="pill-btn" [class.active]="discrepancyFilter === 'all'" [attr.aria-pressed]="discrepancyFilter === 'all'" (click)="discrepancyFilter = 'all'">All</button>
+      </div>
+    </div>
+    <div class="alx-table-container" role="region" aria-label="Supplier receipt discrepancies" tabindex="0">
+      <table class="authorization-table alx-table alx-table--medium alx-table--fixed" *ngIf="filteredDiscrepancies.length > 0">
+        <thead>
+          <tr>
+            <th>Discrepancy</th>
+            <th>Item / Supplier</th>
+            <th>Damaged</th>
+            <th>Missing</th>
+            <th>Outstanding</th>
+            <th>Disputed Value</th>
+            <th>Status / Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let discrepancy of filteredDiscrepancies">
+            <td class="sku-cell">{{ discrepancy.discrepancyId }}</td>
+            <td class="name-cell">{{ discrepancy.itemName }}<small>{{ discrepancy.supplierName }}</small></td>
+            <td class="num-cell">{{ discrepancy.damagedQuantity }}</td>
+            <td class="num-cell">{{ discrepancy.missingQuantity }}</td>
+            <td class="num-cell">{{ discrepancy.outstandingQuantity }} {{ discrepancy.unit }}</td>
+            <td class="num-cell">LKR {{ discrepancy.disputedValue | number:'1.2-2' }}</td>
+            <td>
+              <span class="queue-status" [ngClass]="discrepancy.status">{{ discrepancy.status | titlecase }}</span>
+              <button type="button" class="im-btn im-btn--secondary im-btn--compact replacement-btn"
+                *ngIf="discrepancy.outstandingQuantity > 0 && discrepancy.status !== 'waived'"
+                (click)="startReplacement(discrepancy)">Receive replacement</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="empty-results" *ngIf="filteredDiscrepancies.length === 0">
+        <lucide-angular name="circle-check" [size]="40" class="empty-icon"></lucide-angular>
+        <p>No supplier discrepancies match this filter.</p>
+      </div>
+    </div>
+  </section>
 
   <!-- Recent GRN Entries Section -->
-  @if (!loading && !loadError) {
-    <div class="shipments-section">
-      <div class="section-top-bar">
-        <div class="section-title">
-          <h2>Recent GRN Entries</h2>
-          <p class="subtitle">History of Goods Received Notes posted to inventory.</p>
-        </div>
-        <div class="section-controls">
-          <div class="search-box">
-            <lucide-angular name="search" [size]="16" class="search-icon"></lucide-angular>
-            <input type="text" [(ngModel)]="searchQuery" aria-label="Search recent GRN entries" placeholder="Search document, PO, supplier, SKU..." />
-          </div>
-          <div class="filter-pills">
-            <button type="button" class="pill-btn" [class.active]="grnFilter === 'all'" [attr.aria-pressed]="grnFilter === 'all'" (click)="grnFilter = 'all'">All</button>
-            <button type="button" class="pill-btn" [class.active]="grnFilter === 'PO'" [attr.aria-pressed]="grnFilter === 'PO'" (click)="grnFilter = 'PO'">Normal PO</button>
-            <button type="button" class="pill-btn" [class.active]="grnFilter === 'NON_PO'" [attr.aria-pressed]="grnFilter === 'NON_PO'" (click)="grnFilter = 'NON_PO'">Emergency</button>
-            <button type="button" class="pill-btn" [class.active]="grnFilter === 'FINANCE'" [attr.aria-pressed]="grnFilter === 'FINANCE'" (click)="grnFilter = 'FINANCE'">Awaiting Finance</button>
-          </div>
-        </div>
+  <div class="shipments-section" *ngIf="!loading && !loadError">
+    <div class="section-top-bar">
+      <div class="section-title">
+        <h2>Recent GRN Entries</h2>
+        <p class="subtitle">History of Goods Received Notes posted to inventory.</p>
       </div>
-      <!-- GRN Items List -->
-      <div class="shipments-list">
-        @for (p of filteredProcurements; track p) {
-          <div class="shipment-item animate-fade">
-            <div class="shipment-info">
-              <div class="shipment-top-meta">
-                <span class="grn-code">{{ p.sourceDocumentNumber || p.invoiceNumber || 'GRN-ENTRY' }}</span>
-                <span class="mode-tag" [class.emergency]="p.receiptMode === 'NON_PO'">
-                  {{ p.receiptMode === 'PO' ? 'NORMAL PO' : 'EMERGENCY' }}
-                </span>
-                @if (p.receivedDate) {
-                  <span class="received-date">
-                    <lucide-angular name="calendar" [size]="12"></lucide-angular>
-                    {{ p.receivedDate }}
-                  </span>
-                }
-              </div>
-              <h4 class="supplier-title">{{ p.supplierName }}</h4>
-              <div class="shipment-details-row">
-                <span class="detail-badge item-name">
-                  <lucide-angular name="package" [size]="14"></lucide-angular>
-                  {{ p.itemName }} ({{ p.sku }})
-                </span>
-                <span class="detail-badge qty-badge">{{ p.acceptedQuantity ?? p.quantity }} accepted / {{ p.quantity }} expected {{ p.unit }}</span>
-                <span class="detail-badge ref-badge">Ref: {{ p.poNumber || p.receiptAuthorizationId?.authorizationNumber || '—' }}</span>
-                <span class="detail-badge condition-badge" [class.damaged]="p.condition === 'Damaged'">Condition: {{ p.condition }}</span>
-              </div>
-            </div>
-            <button class="btn-details im-btn im-btn--secondary im-btn--compact" type="button" (click)="viewProcurementDetails(p)">
-              <lucide-angular name="eye" [size]="16"></lucide-angular>
-              <span>View Details</span>
-            </button>
-          </div>
-        }
-        @if (filteredProcurements.length === 0) {
-          <div class="empty-results">
-            <lucide-angular name="clipboard-list" [size]="40" class="empty-icon"></lucide-angular>
-            <p>No GRN entries match your search or filter criteria.</p>
-          </div>
-        }
+      <div class="section-controls">
+        <div class="search-box">
+          <lucide-angular name="search" [size]="16" class="search-icon"></lucide-angular>
+          <input type="text" [(ngModel)]="searchQuery" aria-label="Search recent GRN entries" placeholder="Search document, PO, supplier, SKU..." />
+        </div>
+        <div class="filter-pills">
+          <button type="button" class="pill-btn" [class.active]="grnFilter === 'all'" [attr.aria-pressed]="grnFilter === 'all'" (click)="grnFilter = 'all'">All</button>
+          <button type="button" class="pill-btn" [class.active]="grnFilter === 'PO'" [attr.aria-pressed]="grnFilter === 'PO'" (click)="grnFilter = 'PO'">Normal PO</button>
+          <button type="button" class="pill-btn" [class.active]="grnFilter === 'NON_PO'" [attr.aria-pressed]="grnFilter === 'NON_PO'" (click)="grnFilter = 'NON_PO'">Emergency</button>
+          <button type="button" class="pill-btn" [class.active]="grnFilter === 'FINANCE'" [attr.aria-pressed]="grnFilter === 'FINANCE'" (click)="grnFilter = 'FINANCE'">Awaiting Finance</button>
+        </div>
       </div>
     </div>
-  }
+
+    <!-- GRN Items List -->
+    <div class="shipments-list">
+      <div class="shipment-item animate-fade" *ngFor="let p of filteredProcurements">
+        <div class="shipment-info">
+          <div class="shipment-top-meta">
+            <span class="grn-code">{{ p.sourceDocumentNumber || p.invoiceNumber || 'GRN-ENTRY' }}</span>
+            <span class="mode-tag" [class.emergency]="p.receiptMode === 'NON_PO'">
+              {{ p.receiptMode === 'PO' ? 'NORMAL PO' : 'EMERGENCY' }}
+            </span>
+            <span class="received-date" *ngIf="p.receivedDate">
+              <lucide-angular name="calendar" [size]="12"></lucide-angular>
+              {{ p.receivedDate }}
+            </span>
+          </div>
+          <h4 class="supplier-title">{{ p.supplierName }}</h4>
+          <div class="shipment-details-row">
+            <span class="detail-badge item-name">
+              <lucide-angular name="package" [size]="14"></lucide-angular>
+              {{ p.itemName }} ({{ p.sku }})
+            </span>
+            <span class="detail-badge qty-badge">{{ p.acceptedQuantity ?? p.quantity }} accepted / {{ p.quantity }} expected {{ p.unit }}</span>
+            <span class="detail-badge ref-badge">Ref: {{ p.poNumber || p.receiptAuthorizationId?.authorizationNumber || '—' }}</span>
+            <span class="detail-badge condition-badge" [class.damaged]="p.condition === 'Damaged'">Condition: {{ p.condition }}</span>
+          </div>
+        </div>
+        <button class="btn-details im-btn im-btn--secondary im-btn--compact" type="button" (click)="viewProcurementDetails(p)">
+          <lucide-angular name="eye" [size]="16"></lucide-angular>
+          <span>View Details</span>
+        </button>
+      </div>
+
+      <div class="empty-results" *ngIf="filteredProcurements.length === 0">
+        <lucide-angular name="clipboard-list" [size]="40" class="empty-icon"></lucide-angular>
+        <p>No GRN entries match your search or filter criteria.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- GRN Details Modal -->
-  @if (showDetailsModal && selectedProcurement) {
-    <div class="modal-overlay animate-fade" (click)="closeDetailsModal()">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="grn-details-title" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div class="modal-title-group">
-            <div class="modal-tag">GRN DETAILS</div>
-            <h3 id="grn-details-title">{{ selectedProcurement.sourceDocumentNumber || selectedProcurement.invoiceNumber || 'Receipt Details' }}</h3>
-          </div>
-          <button type="button" class="btn-close-modal im-btn im-btn--close" aria-label="Close receipt details" (click)="closeDetailsModal()">
-            <lucide-angular name="x" [size]="18"></lucide-angular>
-          </button>
+  <div class="modal-overlay animate-fade" *ngIf="showDetailsModal && selectedProcurement" (click)="closeDetailsModal()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="grn-details-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-tag">GRN DETAILS</div>
+          <h3 id="grn-details-title">{{ selectedProcurement.sourceDocumentNumber || selectedProcurement.invoiceNumber || 'Receipt Details' }}</h3>
         </div>
-        <div class="modal-body">
-          <div class="modal-detail-grid">
-            <div class="detail-card"><span class="label">Source Document</span><span class="val">{{ selectedProcurement.sourceDocumentNumber || '—' }}</span></div>
-            <div class="detail-card"><span class="label">Workflow Reference</span><span class="val">{{ selectedProcurement.poNumber || selectedProcurement.receiptAuthorizationId?.authorizationNumber || '—' }}</span></div>
-            <div class="detail-card"><span class="label">Supplier Name</span><span class="val">{{ selectedProcurement.supplierName }}</span></div>
-            <div class="detail-card"><span class="label">Item & SKU</span><span class="val">{{ selectedProcurement.itemName }} ({{ selectedProcurement.sku }})</span></div>
-            <div class="detail-card"><span class="label">Quantity Received</span><span class="val highlight">{{ selectedProcurement.quantity }} {{ selectedProcurement.unit }}</span></div>
-            <div class="detail-card"><span class="label">Accepted</span><span class="val highlight">{{ selectedProcurement.acceptedQuantity ?? selectedProcurement.quantity }} {{ selectedProcurement.unit }}</span></div>
-            <div class="detail-card"><span class="label">Damaged / Missing</span><span class="val">{{ selectedProcurement.damagedQuantity || 0 }} / {{ selectedProcurement.missingQuantity || 0 }} {{ selectedProcurement.unit }}</span></div>
-            @if (selectedProcurement.discrepancyId) {
-              <div class="detail-card"><span class="label">Supplier Discrepancy</span><span class="val">{{ procurementDiscrepancyLabel(selectedProcurement.discrepancyId) }}</span></div>
-            }
-            <div class="detail-card"><span class="label">Receipt Condition</span><span class="val status" [class.damaged]="selectedProcurement.condition === 'Damaged'">{{ selectedProcurement.condition }}</span></div>
-            @if (selectedProcurement.receivedBy) {
-              <div class="detail-card full-span"><span class="label">Received By</span><span class="val">{{ selectedProcurement.receivedBy }}</span></div>
-            }
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeDetailsModal()">Close</button>
+        <button type="button" class="btn-close-modal im-btn im-btn--close" aria-label="Close receipt details" (click)="closeDetailsModal()">
+          <lucide-angular name="x" [size]="18"></lucide-angular>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-detail-grid">
+          <div class="detail-card"><span class="label">Source Document</span><span class="val">{{ selectedProcurement.sourceDocumentNumber || '—' }}</span></div>
+          <div class="detail-card"><span class="label">Workflow Reference</span><span class="val">{{ selectedProcurement.poNumber || selectedProcurement.receiptAuthorizationId?.authorizationNumber || '—' }}</span></div>
+          <div class="detail-card"><span class="label">Supplier Name</span><span class="val">{{ selectedProcurement.supplierName }}</span></div>
+          <div class="detail-card"><span class="label">Item & SKU</span><span class="val">{{ selectedProcurement.itemName }} ({{ selectedProcurement.sku }})</span></div>
+          <div class="detail-card"><span class="label">Quantity Received</span><span class="val highlight">{{ selectedProcurement.quantity }} {{ selectedProcurement.unit }}</span></div>
+          <div class="detail-card"><span class="label">Accepted</span><span class="val highlight">{{ selectedProcurement.acceptedQuantity ?? selectedProcurement.quantity }} {{ selectedProcurement.unit }}</span></div>
+          <div class="detail-card"><span class="label">Damaged / Missing</span><span class="val">{{ selectedProcurement.damagedQuantity || 0 }} / {{ selectedProcurement.missingQuantity || 0 }} {{ selectedProcurement.unit }}</span></div>
+          <div class="detail-card" *ngIf="selectedProcurement.discrepancyId"><span class="label">Supplier Discrepancy</span><span class="val">{{ procurementDiscrepancyLabel(selectedProcurement.discrepancyId) }}</span></div>
+          <div class="detail-card"><span class="label">Receipt Condition</span><span class="val status" [class.damaged]="selectedProcurement.condition === 'Damaged'">{{ selectedProcurement.condition }}</span></div>
+          <div class="detail-card full-span" *ngIf="selectedProcurement.receivedBy"><span class="label">Received By</span><span class="val">{{ selectedProcurement.receivedBy }}</span></div>
         </div>
       </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary im-btn im-btn--secondary" (click)="closeDetailsModal()">Close</button>
+      </div>
     </div>
-  }
+  </div>
 </div>

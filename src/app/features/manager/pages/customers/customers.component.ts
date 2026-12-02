@@ -1,7 +1,7 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule } from 'lucide-angular';
+import { PortalIconsModule } from '../../../../shared/components/portal-icons/portal-icons.module';
 import { OrderDetailModalComponent } from '../../components/order-detail-modal/order-detail-modal.component';
 import {
   ManagerCustomersService,
@@ -23,8 +23,9 @@ export interface FilterOption {
 @Component({
   selector: 'app-manager-customers',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, OrderDetailModalComponent],
+  imports: [CommonModule, FormsModule, PortalIconsModule, OrderDetailModalComponent],
   templateUrl: './customers.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./customers.component.css'],
 })
 export class CustomersComponent implements OnInit {
