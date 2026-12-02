@@ -6,6 +6,7 @@ jspm_packages/
 dist/
 out-tsc/
 .angular/
+/.wrangler/
 build/
 tmp/
 temp/
