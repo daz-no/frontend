@@ -24,7 +24,7 @@ jobs:
 
   deploy:
     needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
       group: airlux-demo-cloudflare
@@ -41,15 +41,15 @@ jobs:
         env:
           AIRLUX_API_URL: ${{ vars.AIRLUX_API_URL }}
           AIRLUX_FIREBASE_WEB_CONFIG: ${{ vars.AIRLUX_FIREBASE_WEB_CONFIG }}
-      - name: Check current dev revision
+      - name: Check current main revision
         id: revision
         run: |
-          remote_ref=$(git ls-remote --exit-code origin refs/heads/dev)
+          remote_ref=$(git ls-remote --exit-code origin refs/heads/main)
           read -r latest_sha _ <<< "$remote_ref"
           if [[ "$latest_sha" == "$GITHUB_SHA" ]]; then
             echo 'current=true' >> "$GITHUB_OUTPUT"
           else
-            echo 'Skipping deploy because a newer revision is on dev.'
+            echo 'Skipping deploy because a newer revision is on main.'
           fi
       - name: Deploy frontend to Cloudflare
         if: steps.revision.outputs.current == 'true'
