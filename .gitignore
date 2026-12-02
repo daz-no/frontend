@@ -83,7 +83,6 @@ __screenshots__/
 
 # Generated public deployment configuration
 src/environments/environment.generated.ts
-.vercel/
 
 # Local generator caches
 .nx/
