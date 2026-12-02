@@ -21,3 +21,39 @@ jobs:
       - run: npm test -- --watch=false --browsers=ChromeHeadless
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+
+  deploy:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: airlux-demo-cloudflare
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@11.21.2
+      - run: npm ci
+      - run: npm run build:deploy
+        env:
+          AIRLUX_API_URL: ${{ vars.AIRLUX_API_URL }}
+      - name: Check current dev revision
+        id: revision
+        run: |
+          remote_ref=$(git ls-remote --exit-code origin refs/heads/dev)
+          read -r latest_sha _ <<< "$remote_ref"
+          if [[ "$latest_sha" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skipping deploy because a newer revision is on dev.'
+          fi
+      - name: Deploy frontend to Cloudflare
+        if: steps.revision.outputs.current == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
