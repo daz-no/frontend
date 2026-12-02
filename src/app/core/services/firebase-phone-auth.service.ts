@@ -1,11 +1,9 @@
 import { Injectable } from '@angular/core';
-import { firebaseConfig, isFirebaseConfigured } from '../config/firebase.config';
-import { initializeApp, getApps } from 'firebase/app';
+import { getFirebaseAuth } from '../config/firebase.config';
 import {
   ConfirmationResult,
   RecaptchaVerifier,
   UserCredential,
-  getAuth,
   signInWithPhoneNumber,
 } from 'firebase/auth';
 
@@ -16,14 +14,7 @@ export interface PhoneVerificationSession {
 
 @Injectable({ providedIn: 'root' })
 export class FirebasePhoneAuthService {
-  private readonly auth = getAuth(getApps().length ? getApps()[0] : initializeApp(firebaseConfig));
   private recaptchaVerifier: RecaptchaVerifier | null = null;
-
-  private ensureConfigured(): void {
-    if (!isFirebaseConfigured()) {
-      throw new Error('Firebase is not configured. Set the values in src/app/core/config/firebase.config.ts.');
-    }
-  }
 
   normalizePhoneNumber(phoneNumber: string): string {
     const cleaned = phoneNumber.trim().replace(/[\s\-]/g, '');
@@ -39,24 +30,16 @@ export class FirebasePhoneAuthService {
     return cleaned;
   }
 
-  private createRecaptchaVerifier(containerId: string): RecaptchaVerifier {
-    this.recaptchaVerifier?.clear();
-
-    this.recaptchaVerifier = new RecaptchaVerifier(this.auth, containerId, {
-      size: 'invisible',
-    });
-
-    return this.recaptchaVerifier;
-  }
-
   async sendVerificationCode(phoneNumber: string, containerId = 'firebase-recaptcha-container'): Promise<PhoneVerificationSession> {
-    this.ensureConfigured();
-
+    const auth = getFirebaseAuth();
     const normalizedPhone = this.normalizePhoneNumber(phoneNumber);
-    const verifier = this.createRecaptchaVerifier(containerId);
+
+    this.resetVerifier();
+    const verifier = new RecaptchaVerifier(auth, containerId, { size: 'invisible' });
+    this.recaptchaVerifier = verifier;
     await verifier.render();
 
-    const confirmationResult = await signInWithPhoneNumber(this.auth, normalizedPhone, verifier);
+    const confirmationResult = await signInWithPhoneNumber(auth, normalizedPhone, verifier);
 
     return {
       phoneNumber: normalizedPhone,
@@ -65,7 +48,6 @@ export class FirebasePhoneAuthService {
   }
 
   async confirmVerificationCode(session: PhoneVerificationSession, code: string): Promise<UserCredential> {
-    this.ensureConfigured();
     return session.confirmationResult.confirm(code);
   }
 

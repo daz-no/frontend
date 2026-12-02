@@ -336,7 +336,7 @@ export class SignupComponent {
     }
 
     if (code === 'auth/invalid-app-credential') {
-      return 'Firebase credentials are invalid or mismatched. Verify your apiKey, authDomain, and projectId in firebase.config.ts match your Firebase Console project.';
+      return 'SMS verification could not start. Check the deployed Firebase Web app configuration and authorized domains.';
     }
 
     return err?.message ?? 'Verification failed. Please try again.';
