@@ -40,6 +40,7 @@ jobs:
       - run: npm run build:deploy
         env:
           AIRLUX_API_URL: ${{ vars.AIRLUX_API_URL }}
+          AIRLUX_FIREBASE_WEB_CONFIG: ${{ vars.AIRLUX_FIREBASE_WEB_CONFIG }}
       - name: Check current dev revision
         id: revision
         run: |
